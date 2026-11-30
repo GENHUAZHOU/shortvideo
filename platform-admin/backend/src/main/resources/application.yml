@@ -7,6 +7,8 @@ server:
       max: 200
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: platform-admin
   profiles:
