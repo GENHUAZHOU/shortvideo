@@ -1,0 +1,111 @@
+.login-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #000;
+}
+
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 180rpx;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 32rpx;
+  background: #fe2c55;
+}
+
+.brand-text {
+  color: #fff;
+  font-size: 64rpx;
+  font-weight: bold;
+}
+
+.brand-name {
+  margin-top: 32rpx;
+  color: #fff;
+  font-size: 40rpx;
+  font-weight: bold;
+}
+
+.brand-slogan {
+  margin-top: 12rpx;
+  color: #888;
+  font-size: 26rpx;
+}
+
+.login-form {
+  margin-top: 140rpx;
+  padding: 0 64rpx;
+}
+
+.login-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 92rpx;
+  border-radius: 46rpx;
+  background: #fe2c55;
+
+  &.is-disabled {
+    opacity: 0.45;
+  }
+}
+
+.login-btn-text {
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: bold;
+}
+
+.agreement-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 32rpx;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32rpx;
+  height: 32rpx;
+  margin-right: 12rpx;
+  border: 2rpx solid #666;
+  border-radius: 50%;
+
+  &.is-checked {
+    border-color: #fe2c55;
+    background: #fe2c55;
+  }
+}
+
+.check-mark {
+  color: #fff;
+  font-size: 20rpx;
+}
+
+.agreement-text {
+  color: #999;
+  font-size: 24rpx;
+}
+
+.agreement-link {
+  color: #87cefa;
+}
+
+.login-tip {
+  display: block;
+  margin-top: 48rpx;
+  color: #666;
+  font-size: 22rpx;
+  text-align: center;
+}

@@ -1,0 +1,13 @@
+{
+  "src": [
+    "pages/SplashPage",
+    "pages/LoginPage",
+    "pages/Index",
+    "pages/DiscoverPage",
+    "pages/VideoDetailPage",
+    "pages/PublishPage",
+    "pages/ProfilePage",
+    "pages/MessagePage",
+    "pages/CreatorPage"
+  ]
+}

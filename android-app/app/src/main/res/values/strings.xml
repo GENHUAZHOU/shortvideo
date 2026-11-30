@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">短视频</string>
+    <string name="tab_recommend">推荐</string>
+    <string name="tab_following">关注</string>
+    <string name="tab_discover">发现</string>
+    <string name="tab_publish">发布</string>
+    <string name="tab_message">消息</string>
+    <string name="tab_profile">我</string>
+    <string name="action_retry">重试</string>
+    <string name="action_send">发送</string>
+</resources>

@@ -1,0 +1,109 @@
+.message-page {
+  height: 100vh;
+  background: #000;
+}
+
+.message-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32rpx 32rpx 16rpx;
+}
+
+.message-title {
+  color: #fff;
+  font-size: 36rpx;
+  font-weight: bold;
+}
+
+.mark-read {
+  color: #fe2c55;
+  font-size: 26rpx;
+}
+
+.message-tabs {
+  display: flex;
+  padding: 0 32rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.message-tab {
+  position: relative;
+  margin-right: 48rpx;
+  padding: 20rpx 0;
+}
+
+.message-tab-text {
+  color: #888;
+  font-size: 28rpx;
+
+  .is-active & {
+    color: #fff;
+    font-weight: bold;
+  }
+}
+
+.is-active .message-tab-text {
+  color: #fff;
+  font-weight: bold;
+}
+
+.unread-dot {
+  position: absolute;
+  top: 16rpx;
+  right: -16rpx;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #fe2c55;
+}
+
+.message-row {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 32rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.05);
+}
+
+.message-avatar {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 50%;
+  background: #2c2c34;
+}
+
+.message-body {
+  flex: 1;
+  margin-left: 20rpx;
+}
+
+.message-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.message-name {
+  color: #fff;
+  font-size: 28rpx;
+}
+
+.message-time {
+  color: #666;
+  font-size: 22rpx;
+}
+
+.message-content {
+  display: block;
+  margin-top: 10rpx;
+  color: #999;
+  font-size: 26rpx;
+}
+
+.unread-badge {
+  width: 16rpx;
+  height: 16rpx;
+  margin-left: 12rpx;
+  border-radius: 50%;
+  background: #fe2c55;
+}

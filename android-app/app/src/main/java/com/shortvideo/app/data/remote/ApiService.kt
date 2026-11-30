@@ -1,0 +1,98 @@
+package com.shortvideo.app.data.remote
+
+import com.shortvideo.app.data.remote.dto.ApiResponse
+import com.shortvideo.app.data.remote.dto.CommentDto
+import com.shortvideo.app.data.remote.dto.CommentRequestDto
+import com.shortvideo.app.data.remote.dto.FavoriteRequestDto
+import com.shortvideo.app.data.remote.dto.FollowRequestDto
+import com.shortvideo.app.data.remote.dto.LikeRequestDto
+import com.shortvideo.app.data.remote.dto.LoginRequestDto
+import com.shortvideo.app.data.remote.dto.PageDto
+import com.shortvideo.app.data.remote.dto.RegisterRequestDto
+import com.shortvideo.app.data.remote.dto.UserDto
+import com.shortvideo.app.data.remote.dto.VideoDto
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Multipart
+import retrofit2.http.POST
+import retrofit2.http.Part
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/**
+ * 后端 REST API 定义。实际接口路径请与服务端对齐。
+ */
+interface ApiService {
+
+    @GET("videos/feed")
+    suspend fun getFeed(
+        @Query("tab") tab: String,
+        @Query("page") page: Int,
+        @Query("page_size") pageSize: Int,
+    ): PageDto<VideoDto>
+
+    @GET("videos/search")
+    suspend fun searchVideos(
+        @Query("q") keyword: String,
+        @Query("page") page: Int,
+    ): PageDto<VideoDto>
+
+    @GET("videos/{id}")
+    suspend fun getVideo(@Path("id") id: String): VideoDto
+
+    @POST("videos/{id}/like")
+    suspend fun likeVideo(
+        @Path("id") id: String,
+        @Body request: LikeRequestDto,
+    ): ApiResponse<Unit>
+
+    @POST("videos/{id}/favorite")
+    suspend fun favoriteVideo(
+        @Path("id") id: String,
+        @Body request: FavoriteRequestDto,
+    ): ApiResponse<Unit>
+
+    @GET("videos/{id}/comments")
+    suspend fun getComments(
+        @Path("id") id: String,
+        @Query("page") page: Int,
+    ): PageDto<CommentDto>
+
+    @POST("videos/{id}/comments")
+    suspend fun postComment(
+        @Path("id") id: String,
+        @Body request: CommentRequestDto,
+    ): CommentDto
+
+    @Multipart
+    @POST("videos/publish")
+    suspend fun publishVideo(
+        @Part video: MultipartBody.Part,
+        @Part("title") title: RequestBody,
+        @Part("tags") tags: RequestBody,
+    ): VideoDto
+
+    @POST("auth/login")
+    suspend fun login(@Body request: LoginRequestDto): ApiResponse<UserDto>
+
+    @POST("auth/register")
+    suspend fun register(@Body request: RegisterRequestDto): ApiResponse<UserDto>
+
+    @GET("users/{id}")
+    suspend fun getUser(@Path("id") id: String): UserDto
+
+    @GET("users/{id}/works")
+    suspend fun getUserWorks(
+        @Path("id") id: String,
+        @Query("type") type: String,
+        @Query("page") page: Int,
+    ): PageDto<VideoDto>
+
+    @POST("users/{id}/follow")
+    suspend fun followUser(
+        @Path("id") id: String,
+        @Body request: FollowRequestDto,
+    ): ApiResponse<Unit>
+}

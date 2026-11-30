@@ -1,0 +1,108 @@
+package com.shortvideo.app.presentation.feed
+
+import androidx.lifecycle.viewModelScope
+import com.shortvideo.app.domain.model.FeedTab
+import com.shortvideo.app.domain.model.Video
+import com.shortvideo.app.domain.repository.VideoRepository
+import com.shortvideo.app.domain.usecase.GetFeedUseCase
+import com.shortvideo.app.domain.usecase.LikeVideoUseCase
+import com.shortvideo.app.presentation.common.BaseViewModel
+import com.shortvideo.app.presentation.common.UiEffect
+import com.shortvideo.app.presentation.common.UiEvent
+import com.shortvideo.app.presentation.common.UiState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class FeedUiState(
+    val tab: FeedTab = FeedTab.RECOMMEND,
+    val videos: List<Video> = emptyList(),
+    val isLoading: Boolean = false,
+    val error: String? = null,
+) : UiState<List<Video>>
+
+sealed interface FeedEvent : UiEvent {
+    data class SelectTab(val tab: FeedTab) : FeedEvent
+    data object Refresh : FeedEvent
+    data class ToggleLike(val video: Video) : FeedEvent
+    data class ToggleFavorite(val video: Video) : FeedEvent
+    data class OpenComments(val videoId: String) : FeedEvent
+    data class Share(val video: Video) : FeedEvent
+}
+
+sealed interface FeedEffect : UiEffect {
+    data class OpenComments(val videoId: String) : FeedEffect
+    data class ShowMessage(val text: String) : FeedEffect
+}
+
+@HiltViewModel
+class FeedViewModel @Inject constructor(
+    private val getFeedUseCase: GetFeedUseCase,
+    private val likeVideoUseCase: LikeVideoUseCase,
+    private val repository: VideoRepository,
+) : BaseViewModel<FeedUiState, FeedEvent, FeedEffect>(FeedUiState()) {
+
+    init {
+        loadFeed(FeedTab.RECOMMEND)
+    }
+
+    override fun onEvent(event: FeedEvent) {
+        when (event) {
+            is FeedEvent.SelectTab -> loadFeed(event.tab)
+            FeedEvent.Refresh -> loadFeed(uiState.value.tab)
+            is FeedEvent.ToggleLike -> toggleLike(event.video)
+            is FeedEvent.ToggleFavorite -> toggleFavorite(event.video)
+            is FeedEvent.OpenComments -> sendEffect(FeedEffect.OpenComments(event.videoId))
+            is FeedEvent.Share -> sendEffect(FeedEffect.ShowMessage("分享链接已复制"))
+        }
+    }
+
+    private fun loadFeed(tab: FeedTab) {
+        setState { copy(tab = tab, isLoading = true, error = null) }
+        viewModelScope.launch {
+            runCatching { getFeedUseCase(tab) }
+                .onSuccess { list -> setState { copy(videos = list, isLoading = false) } }
+                .onFailure { error ->
+                    setState {
+                        copy(isLoading = false, error = error.message ?: "视频流加载失败")
+                    }
+                }
+        }
+    }
+
+    private fun toggleLike(video: Video) {
+        val liked = !video.isLiked
+        setState {
+            copy(
+                videos = videos.map { item ->
+                    if (item.id == video.id) {
+                        item.copy(isLiked = liked, likeCount = item.likeCount + if (liked) 1L else -1L)
+                    } else {
+                        item
+                    }
+                },
+            )
+        }
+        viewModelScope.launch {
+            likeVideoUseCase(video.id, liked).onFailure {
+                sendEffect(FeedEffect.ShowMessage("点赞失败，请重试"))
+            }
+        }
+    }
+
+    private fun toggleFavorite(video: Video) {
+        val favorited = !video.isFavorite
+        setState {
+            copy(
+                videos = videos.map { item ->
+                    if (item.id == video.id) item.copy(isFavorite = favorited) else item
+                },
+            )
+        }
+        viewModelScope.launch {
+            repository.favoriteVideo(video.id, favorited).onFailure {
+                sendEffect(FeedEffect.ShowMessage("收藏失败，请重试"))
+            }
+        }
+    }
+}

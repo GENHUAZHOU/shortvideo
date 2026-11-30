@@ -1,0 +1,23 @@
+# 本地开发环境：默认连接 docker-compose 暴露的端口，可用环境变量覆盖
+spring:
+  datasource:
+    url: jdbc:postgresql://${PG_HOST:localhost}:${PG_PORT:5432}/${PG_DB:shortvideo}
+    username: ${PG_USER:postgres}
+    password: ${PG_PASSWORD:postgres}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+  public-domain: ${MINIO_PUBLIC_DOMAIN:http://localhost:8081}
+
+logging:
+  level:
+    tech.hading.shortvideo.admin: DEBUG
+    org.springframework.security: INFO

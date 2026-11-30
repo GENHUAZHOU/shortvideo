@@ -1,0 +1,104 @@
+/* 全局基础样式：重置、主题变量、通用卡片与工具条 */
+:root {
+  --sv-primary: #409eff;
+  --sv-success: #67c23a;
+  --sv-warning: #e6a23c;
+  --sv-danger: #f56c6c;
+  --sv-text: #303133;
+  --sv-text-secondary: #606266;
+  --sv-border: #e4e7ed;
+  --sv-bg: #f5f7fa;
+  --sv-radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  color: var(--sv-text);
+  background: var(--sv-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--sv-primary);
+  text-decoration: none;
+}
+
+.sv-page {
+  padding: 20px;
+}
+
+.sv-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+  }
+}
+
+.sv-card {
+  background: #fff;
+  border-radius: var(--sv-radius);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  padding: 20px;
+}
+
+.sv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.sv-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.sv-muted {
+  color: var(--sv-text-secondary);
+}
+
+.sv-text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sv-flex {
+  display: flex;
+  gap: 12px;
+}
+
+.sv-flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Element Plus 细节微调 */
+.el-table .cell {
+  line-height: 1.5;
+}
+
+.el-dialog__body {
+  padding-top: 10px;
+}

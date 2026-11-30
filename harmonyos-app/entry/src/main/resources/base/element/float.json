@@ -1,0 +1,24 @@
+{
+  "float": [
+    {
+      "name": "font_size_title",
+      "value": "20fp"
+    },
+    {
+      "name": "font_size_body",
+      "value": "14fp"
+    },
+    {
+      "name": "font_size_caption",
+      "value": "12fp"
+    },
+    {
+      "name": "spacing_small",
+      "value": "8vp"
+    },
+    {
+      "name": "spacing_medium",
+      "value": "16vp"
+    }
+  ]
+}

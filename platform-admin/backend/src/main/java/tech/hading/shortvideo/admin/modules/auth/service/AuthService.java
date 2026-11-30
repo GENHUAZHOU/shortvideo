@@ -1,0 +1,112 @@
+package tech.hading.shortvideo.admin.modules.auth.service;
+
+import tech.hading.shortvideo.admin.common.BusinessException;
+import tech.hading.shortvideo.admin.common.ErrorCode;
+import tech.hading.shortvideo.admin.modules.auth.dto.LoginRequest;
+import tech.hading.shortvideo.admin.modules.auth.dto.LoginResponse;
+import tech.hading.shortvideo.admin.modules.auth.dto.RefreshTokenRequest;
+import tech.hading.shortvideo.admin.modules.user.entity.User;
+import tech.hading.shortvideo.admin.modules.user.mapper.UserMapper;
+import tech.hading.shortvideo.admin.security.JwtTokenProvider;
+import tech.hading.shortvideo.admin.security.LoginUser;
+import tech.hading.shortvideo.admin.security.SecurityUser;
+import tech.hading.shortvideo.admin.security.JwtAuthenticationFilter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+/** 认证服务：登录、刷新令牌、登出、当前用户。 */
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private static final String LOGIN_PREFIX = "login:user:";
+
+    private final UserMapper userMapper;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider tokenProvider;
+    private final RedisTemplate<String, Object> redisTemplate;
+    private final StringRedisTemplate stringRedisTemplate;
+
+    public LoginResponse login(LoginRequest request) {
+        User user = userMapper.selectByUsername(request.getUsername());
+        if (user == null) {
+            throw BusinessException.of(ErrorCode.LOGIN_FAILED);
+        }
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            throw BusinessException.of(ErrorCode.USER_DISABLED);
+        }
+        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            throw BusinessException.of(ErrorCode.LOGIN_FAILED);
+        }
+        return issueTokens(buildSecurityUser(user));
+    }
+
+    /** 刷新令牌：校验 refresh token 后重新签发访问令牌。 */
+    public LoginResponse refresh(RefreshTokenRequest request) {
+        String token = request.getRefreshToken();
+        if (!tokenProvider.validate(token)) {
+            throw BusinessException.of(ErrorCode.TOKEN_INVALID);
+        }
+        Long userId = tokenProvider.getUserId(token);
+        User user = userMapper.selectById(userId);
+        if (user == null || user.getStatus() == null || user.getStatus() != 1) {
+            throw BusinessException.of(ErrorCode.USER_DISABLED);
+        }
+        return issueTokens(buildSecurityUser(user));
+    }
+
+    /** 登出：把当前 token 写入 Redis 黑名单，过期时间取 token 剩余有效期。 */
+    public void logout(String token) {
+        if (token == null || token.isBlank()) {
+            return;
+        }
+        long expireAt = tokenProvider.parseClaims(token).getExpiration().getTime();
+        long remaining = Math.max(1, expireAt - System.currentTimeMillis());
+        stringRedisTemplate.opsForValue().set(
+                JwtAuthenticationFilter.BLACKLIST_PREFIX + token, "1", remaining, TimeUnit.MILLISECONDS);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof SecurityUser user) {
+            stringRedisTemplate.delete(LOGIN_PREFIX + user.getUserId());
+        }
+    }
+
+    /** 当前登录用户。 */
+    public SecurityUser currentUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof SecurityUser user)) {
+            throw BusinessException.of(ErrorCode.UNAUTHORIZED);
+        }
+        return user;
+    }
+
+    private LoginResponse issueTokens(SecurityUser user) {
+        String access = tokenProvider.createToken(user);
+        String refresh = tokenProvider.createRefreshToken(user);
+        LoginUser loginUser = LoginUser.of(user, access, tokenProvider.getExpirationMs());
+        redisTemplate.opsForValue().set(LOGIN_PREFIX + user.getUserId(), loginUser,
+                Duration.ofMillis(tokenProvider.getExpirationMs()));
+        return LoginResponse.builder()
+                .accessToken(access)
+                .refreshToken(refresh)
+                .expiresIn(tokenProvider.getExpirationMs() / 1000)
+                .userInfo(user)
+                .build();
+    }
+
+    private SecurityUser buildSecurityUser(User user) {
+        List<String> roles = Arrays.stream(user.getRole() == null ? new String[]{""} : user.getRole().split(","))
+                .map(String::trim).filter(s -> !s.isEmpty()).toList();
+        return SecurityUser.of(user.getId(), user.getUsername(), user.getPasswordHash(),
+                user.getStatus(), roles, List.of());
+    }
+}

@@ -1,0 +1,143 @@
+.detail-page {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  background: #000;
+}
+
+.detail-video {
+  width: 100%;
+  height: 75vh;
+  background: #000;
+}
+
+.detail-back {
+  position: absolute;
+  top: 24rpx;
+  left: 24rpx;
+  z-index: 5;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.4);
+  text-align: center;
+}
+
+.back-icon {
+  color: #fff;
+  font-size: 52rpx;
+  line-height: 56rpx;
+}
+
+.detail-panel {
+  padding: 32rpx;
+  background: #000;
+}
+
+.author-row {
+  display: flex;
+  align-items: center;
+}
+
+.author-avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: #333;
+}
+
+.author-info {
+  flex: 1;
+  margin-left: 20rpx;
+}
+
+.author-name {
+  display: block;
+  color: #fff;
+  font-size: 30rpx;
+  font-weight: bold;
+}
+
+.author-time {
+  display: block;
+  margin-top: 6rpx;
+  color: #888;
+  font-size: 22rpx;
+}
+
+.follow-btn {
+  padding: 12rpx 28rpx;
+  border-radius: 28rpx;
+  background: #fe2c55;
+}
+
+.follow-text {
+  color: #fff;
+  font-size: 26rpx;
+}
+
+.video-desc {
+  display: block;
+  margin-top: 28rpx;
+  color: #fff;
+  font-size: 28rpx;
+  line-height: 42rpx;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12rpx;
+}
+
+.tag {
+  margin-right: 16rpx;
+  color: #87cefa;
+  font-size: 24rpx;
+}
+
+.detail-actions {
+  display: flex;
+  margin-top: 32rpx;
+  padding: 24rpx 0;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.detail-action {
+  flex: 1;
+  text-align: center;
+}
+
+.action-icon {
+  display: block;
+  color: #fff;
+  font-size: 34rpx;
+
+  &.is-liked {
+    color: #fe2c55;
+  }
+  &.is-collected {
+    color: #ffd54f;
+  }
+}
+
+.action-label {
+  display: block;
+  margin-top: 8rpx;
+  color: #aaa;
+  font-size: 22rpx;
+}
+
+.subscribe-row {
+  margin-top: 28rpx;
+  padding: 20rpx;
+  border-radius: 12rpx;
+  background: #1c1c22;
+  text-align: center;
+}
+
+.subscribe-text {
+  color: #fe2c55;
+  font-size: 26rpx;
+}

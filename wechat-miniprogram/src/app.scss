@@ -1,0 +1,106 @@
+/* 全局样式：设计宽度 750rpx，深色主题为主 */
+$primary: #fe2c55;
+$bg: #000000;
+$card-bg: #161823;
+$text: #ffffff;
+$text-sub: #8a8a8a;
+$divider: rgba(255, 255, 255, 0.08);
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+page,
+#app {
+  min-height: 100vh;
+  background: $bg;
+  color: $text;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  font-size: 28rpx;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.page {
+  min-height: 100vh;
+  background: $bg;
+}
+
+.page--with-tabbar {
+  padding-bottom: 120rpx;
+}
+
+.flex {
+  display: flex;
+}
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+.flex-1 {
+  flex: 1;
+}
+
+.text-sub {
+  color: $text-sub;
+}
+.text-primary {
+  color: $primary;
+}
+.ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.card {
+  background: $card-bg;
+  border-radius: 16rpx;
+  padding: 24rpx;
+}
+
+.divider {
+  height: 1rpx;
+  background: $divider;
+}
+
+.btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
+  border-radius: 44rpx;
+  background: $primary;
+  color: $text;
+  font-size: 30rpx;
+  font-weight: 600;
+
+  &:active {
+    opacity: 0.85;
+  }
+
+  &.is-disabled {
+    opacity: 0.4;
+  }
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.h5-page {
+  max-width: 750rpx;
+  margin: 0 auto;
+  box-shadow: 0 0 40rpx rgba(0, 0, 0, 0.4);
+}
