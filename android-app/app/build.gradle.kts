@@ -22,7 +22,7 @@ android {
 
         // 后端 API 根地址，实际项目中可按 buildType 区分
         // Android 官方模拟器访问宿主电脑 (localhost) 请使用 10.0.2.2
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+        buildConfigField("String", "API_BASE_URL", "\"http://192.168.0.104:8080/\"")
     }
 
     buildTypes {
