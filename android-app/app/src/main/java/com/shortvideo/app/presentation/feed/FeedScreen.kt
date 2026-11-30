@@ -2,7 +2,6 @@ package com.shortvideo.app.presentation.feed
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillParentMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Tab
@@ -63,7 +62,7 @@ fun FeedScreen(
                         onComment = { viewModel.onEvent(FeedEvent.OpenComments(it)) },
                         onFavorite = { viewModel.onEvent(FeedEvent.ToggleFavorite(it)) },
                         onShare = { viewModel.onEvent(FeedEvent.Share(it)) },
-                        modifier = Modifier.fillParentMaxSize(),
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }

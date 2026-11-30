@@ -2,7 +2,7 @@ package com.shortvideo.app.presentation.common
 
 /** 单向数据流三要素：状态、事件、副作用。 */
 
-sealed interface UiState<out T> {
+interface UiState<out T> {
     data object Idle : UiState<Nothing>
     data object Loading : UiState<Nothing>
     data class Success<T>(val data: T) : UiState<T>

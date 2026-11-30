@@ -21,7 +21,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // 后端 API 根地址，实际项目中可按 buildType 区分
-        buildConfigField("String", "API_BASE_URL", "\"https://api.example.com/\"")
+        // Android 官方模拟器访问宿主电脑 (localhost) 请使用 10.0.2.2
+        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
     }
 
     buildTypes {
@@ -84,7 +85,7 @@ dependencies {
 
     // Retrofit + OkHttp + kotlinx.serialization
     implementation(libs.retrofit.core)
-    implementation(libs.retrofit.kotlin-serialization)
+    implementation(libs.retrofit.kotlin.serialization)
     implementation(libs.okhttp.core)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
