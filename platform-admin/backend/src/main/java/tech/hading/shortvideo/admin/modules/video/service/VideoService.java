@@ -11,6 +11,7 @@ import tech.hading.shortvideo.admin.infra.transcode.TranscodeService;
 import tech.hading.shortvideo.admin.modules.video.entity.Video;
 import tech.hading.shortvideo.admin.modules.video.entity.VideoStatus;
 import tech.hading.shortvideo.admin.modules.video.entity.VideoTranscodeTask;
+import tech.hading.shortvideo.admin.modules.video.entity.VideoTranscodeTaskStatus;
 import tech.hading.shortvideo.admin.modules.video.mapper.VideoMapper;
 import tech.hading.shortvideo.admin.modules.video.mapper.VideoTranscodeTaskMapper;
 import tech.hading.shortvideo.admin.security.SecurityUser;
@@ -22,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 /** 视频服务：上传、转码任务、发布、审核状态流转、推荐流。 */
 @Slf4j
@@ -33,12 +35,13 @@ public class VideoService extends ServiceImpl<VideoMapper, Video> {
     private final TranscodeService transcodeService;
     private final VideoTranscodeTaskMapper transcodeTaskMapper;
 
-    /** 创作者上传视频：存入 MinIO -> 落库（转码中）-> 创建转码任务。 */
+    /** 创作者上传视频：存入 MinIO -> 落库 -> 创建转码任务（mp4 直接记为已完成）。 */
     public Long upload(MultipartFile file, String title, String description,
                        Long categoryId, SecurityUser creator) {
         if (file == null || file.isEmpty()) {
             throw BusinessException.of(ErrorCode.UPLOAD_FAILED, "文件不能为空");
         }
+        boolean skipTranscode = isMp4(file);
         String objectName = minioService.upload(file, "videos");
 
         Video video = new Video();
@@ -49,7 +52,7 @@ public class VideoService extends ServiceImpl<VideoMapper, Video> {
         video.setObjectName(objectName);
         video.setCoverUrl(null);
         video.setStatus(VideoStatus.TRANSCODING.getCode());
-        video.setTranscodeProgress(0);
+        video.setTranscodeProgress(skipTranscode ? 100 : 0);
         video.setViewCount(0L);
         video.setLikeCount(0L);
         video.setFavoriteCount(0L);
@@ -57,16 +60,22 @@ public class VideoService extends ServiceImpl<VideoMapper, Video> {
         video.setShareCount(0L);
         save(video);
 
-        // 转码 worker 的实际下载/回调在 TranscodeService 中实现，这里记录任务并异步触发。
+        // mp4 无需 ffmpeg 转码，但仍保存一条状态为“已完成”的转换记录。
         VideoTranscodeTask task = new VideoTranscodeTask();
         task.setVideoId(video.getId());
         task.setSourceObject(objectName);
-        task.setOutputObject("transcoded/" + video.getId() + ".mp4");
-        task.setStatus(0);
-        task.setProgress(0);
+        task.setOutputObject(skipTranscode ? objectName : "transcoded/" + video.getId() + ".mp4");
+        task.setStatus(skipTranscode
+                ? VideoTranscodeTaskStatus.SUCCESS.getCode()
+                : VideoTranscodeTaskStatus.QUEUED.getCode());
+        task.setProgress(skipTranscode ? 100 : 0);
         task.setCreatedAt(LocalDateTime.now());
+        if (skipTranscode) {
+            task.setUpdatedAt(LocalDateTime.now());
+        }
         transcodeTaskMapper.insert(task);
-        log.info("视频上传完成，待转码: videoId={}, object={}", video.getId(), objectName);
+        log.info("视频上传完成: videoId={}, object={}, skipTranscode={}",
+                video.getId(), objectName, skipTranscode);
         return video.getId();
     }
 
@@ -148,6 +157,15 @@ public class VideoService extends ServiceImpl<VideoMapper, Video> {
             minioService.remove(video.getObjectName());
         }
         removeById(videoId);
+    }
+
+    /** mp4 可直接播放/发布，无需调用 ffmpeg 转码。 */
+    private boolean isMp4(MultipartFile file) {
+        String filename = file.getOriginalFilename();
+        if (StringUtils.hasText(filename) && filename.toLowerCase(Locale.ROOT).endsWith(".mp4")) {
+            return true;
+        }
+        return "video/mp4".equalsIgnoreCase(file.getContentType());
     }
 
     private Video requireOwner(Long videoId, SecurityUser user) {

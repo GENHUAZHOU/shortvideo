@@ -26,7 +26,7 @@ public class VideoTranscodeTask {
     @TableField(value = "output_object")
     private String outputObject;
 
-    /** 0-排队 1-处理中 2-成功 3-失败。 */
+    /** 见 VideoTranscodeTaskStatus，2 表示已完成。 */
     private Integer status;
 
     private Integer progress;
