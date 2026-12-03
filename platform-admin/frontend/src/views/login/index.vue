@@ -26,6 +26,12 @@ async function submit() {
     loading.value = true
     try {
       const result = await userStore.login(form)
+      const roles = result.userInfo.roles || []
+      if (!roles.includes('ADMIN') && !roles.includes('CREATOR')) {
+        await userStore.logout()
+        ElMessage.error('账号或密码错误')
+        return
+      }
       const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
       const target = redirect.startsWith('/') && redirect !== '/' ? redirect : homePath()
       router.push(target)
@@ -72,7 +78,7 @@ async function submit() {
             登录
           </el-button>
         </el-form>
-        <div class="login-tip">演示账号：admin / creator / user，密码均为 123456</div>
+        <div class="login-tip">演示账号：admin / creator，密码均为 123456</div>
       </div>
     </div>
   </div>

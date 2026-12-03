@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search } from '@element-plus/icons-vue'
+import { Collection, Plus, Search, Setting, User, VideoCamera } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import UserAuthDialog from '@/components/UserAuthDialog.vue'
 
@@ -9,6 +9,7 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const authVisible = ref(false)
+const panelVisible = ref(false)
 
 const keyword = ref(typeof route.query.keyword === 'string' ? route.query.keyword : '')
 const activeTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'recommend')
@@ -48,6 +49,7 @@ onMounted(() => window.addEventListener('user-auth-required', openAuth))
 onBeforeUnmount(() => window.removeEventListener('user-auth-required', openAuth))
 
 function handleCommand(command: string) {
+  panelVisible.value = false
   if (command === 'logout') {
     userStore.logout().finally(() => router.push('/user/home'))
   } else if (command === 'admin') {
@@ -56,6 +58,10 @@ function handleCommand(command: string) {
     router.push('/creator/overview')
   } else if (command === 'profile') {
     router.push('/user/profile')
+  } else if (command === 'following') {
+    router.push({ path: '/user/profile', query: { section: 'following' } })
+  } else if (command === 'favorite') {
+    router.push({ path: '/user/profile', query: { section: 'liked' } })
   }
 }
 </script>
@@ -87,16 +93,18 @@ function handleCommand(command: string) {
         </el-input>
       </div>
       <div class="user-actions">
-        <el-button v-if="!userStore.token" type="primary" size="small" @click="authVisible = true">
+        <el-button v-if="!userStore.token" class="auth-trigger" @click="authVisible = true">
           登录 / 注册
         </el-button>
-        <template v-else>
-          <el-button text @click="handleCommand('profile')">个人中心</el-button>
-          <el-button v-if="userStore.isAdmin()" text @click="handleCommand('admin')">管理端</el-button>
-          <el-button v-if="userStore.hasRole('CREATOR')" text @click="handleCommand('creator')">
-            创作者中心
-          </el-button>
-          <el-dropdown popper-class="user-dropdown" @command="handleCommand">
+        <el-popover
+          v-else
+          v-model:visible="panelVisible"
+          placement="bottom-end"
+          :width="310"
+          trigger="click"
+          popper-class="user-panel-popover"
+        >
+          <template #reference>
             <span class="user-trigger">
               <el-avatar :size="30" :src="userStore.userInfo?.avatar">
                 {{ (userStore.userInfo?.nickname || userStore.userInfo?.username || 'U').slice(0, 1) }}
@@ -105,18 +113,32 @@ function handleCommand(command: string) {
                 {{ userStore.userInfo?.nickname || userStore.userInfo?.username || '普通用户' }}
               </span>
             </span>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="profile">个人中心</el-dropdown-item>
-                <el-dropdown-item v-if="userStore.isAdmin()" command="admin">前往管理端</el-dropdown-item>
-                <el-dropdown-item v-if="userStore.hasRole('CREATOR')" command="creator">
-                  前往创作者中心
-                </el-dropdown-item>
-                <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-        </template>
+          </template>
+          <div class="user-panel">
+            <div class="panel-menu">
+              <button type="button" class="panel-menu-item" @click="handleCommand('profile')">
+                <el-icon><User /></el-icon><span>个人中心</span>
+              </button>
+              <button type="button" class="panel-menu-item" @click="handleCommand('following')">
+                <el-icon><Plus /></el-icon><span>我的关注</span>
+              </button>
+              <button type="button" class="panel-menu-item" @click="handleCommand('favorite')">
+                <el-icon><Collection /></el-icon><span>我的追加/收藏</span>
+              </button>
+              <template v-if="userStore.isAdmin() || userStore.hasRole('CREATOR')">
+                <div class="panel-divider inner"></div>
+                <button v-if="userStore.isAdmin()" type="button" class="panel-menu-item" @click="handleCommand('admin')">
+                  <el-icon><Setting /></el-icon><span>前往管理端</span>
+                </button>
+                <button v-if="userStore.hasRole('CREATOR')" type="button" class="panel-menu-item" @click="handleCommand('creator')">
+                  <el-icon><VideoCamera /></el-icon><span>前往创作者中心</span>
+                </button>
+              </template>
+            </div>
+            <div class="panel-divider"></div>
+            <button type="button" class="panel-logout" @click="handleCommand('logout')">退出账号</button>
+          </div>
+        </el-popover>
       </div>
     </el-header>
     <el-main class="user-main">
@@ -200,6 +222,20 @@ function handleCommand(command: string) {
 .user-actions :deep(.el-button) {
   color: #d0d0d8;
 }
+.auth-trigger {
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #fe2c55, #ff7a45) !important;
+  color: #fff !important;
+  padding: 8px 16px !important;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(254, 44, 85, 0.3);
+}
+.auth-trigger:hover {
+  opacity: 0.9;
+  box-shadow: 0 6px 20px rgba(254, 44, 85, 0.42);
+}
 .user-trigger {
   display: flex;
   align-items: center;
@@ -227,14 +263,67 @@ function handleCommand(command: string) {
 </style>
 
 <style>
-.user-dropdown {
-  background: #1c1c24;
-  border-color: #2a2a34;
+.user-panel-popover.el-popper {
+  padding: 0;
+  border: 1px solid #33303a;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1f1f29 0%, #141419 100%);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.62);
+  color: #e8e8ee;
+  overflow: hidden;
 }
-.user-dropdown .el-dropdown-menu__item {
-  color: #e5e5eb;
+.user-panel-popover .el-popper__arrow::before {
+  background: #1f1f29;
+  border-color: #33303a;
 }
-.user-dropdown .el-dropdown-menu__item:hover {
-  background: #2a2a34;
+.user-panel {
+  padding: 16px 14px 12px;
+}
+.panel-divider {
+  height: 1px;
+  margin: 14px 2px;
+  background: #2c2c34;
+}
+.panel-divider.inner {
+  margin: 8px 2px;
+}
+.panel-menu {
+  display: flex;
+  flex-direction: column;
+}
+.panel-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #e2e2ea;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.panel-menu-item:hover {
+  background: #292932;
+}
+.panel-menu-item .el-icon {
+  color: #b8b8c4;
+  font-size: 18px;
+}
+.panel-logout {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  color: #b8b8c4;
+  font-size: 13px;
+  cursor: pointer;
+}
+.panel-logout:hover {
+  color: #fff;
 }
 </style>

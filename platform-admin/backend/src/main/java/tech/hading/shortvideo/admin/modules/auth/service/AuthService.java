@@ -25,6 +25,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /** 认证服务：登录、刷新令牌、登出、当前用户。 */
 @Service
@@ -111,7 +112,11 @@ public class AuthService {
     private LoginResponse issueTokens(SecurityUser user) {
         String access = tokenProvider.createToken(user);
         String refresh = tokenProvider.createRefreshToken(user);
-        LoginUser loginUser = LoginUser.of(user, access, tokenProvider.getExpirationMs());
+        String userType = user.getRoles().stream()
+                .map(AuthService::toUserTypeLabel)
+                .distinct()
+                .collect(Collectors.joining(","));
+        LoginUser loginUser = LoginUser.of(user, access, tokenProvider.getExpirationMs(), userType);
         redisTemplate.opsForValue().set(LOGIN_PREFIX + user.getUserId(), loginUser,
                 Duration.ofMillis(tokenProvider.getExpirationMs()));
         return LoginResponse.builder()
@@ -120,6 +125,15 @@ public class AuthService {
                 .expiresIn(tokenProvider.getExpirationMs() / 1000)
                 .userInfo(user)
                 .build();
+    }
+
+    private static String toUserTypeLabel(String role) {
+        return switch (role) {
+            case "ADMIN" -> "管理员";
+            case "CREATOR" -> "创作者";
+            case "USER" -> "普通用户";
+            default -> role;
+        };
     }
 
     private SecurityUser buildSecurityUser(User user) {
