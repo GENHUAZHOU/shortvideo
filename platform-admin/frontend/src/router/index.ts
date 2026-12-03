@@ -25,7 +25,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/',
-    redirect: () => homePath()
+    redirect: () => homePath(authApi.currentUser()?.roles || [])
   },
   {
     path: '/admin',
@@ -146,19 +146,21 @@ const router = createRouter({
 router.beforeEach((to) => {
   document.title = `${to.meta.title ? to.meta.title + ' - ' : ''}短视频平台运营中心`
   const loggedIn = Boolean(tokenStorage.get())
+  const owned = authApi.currentUser()?.roles || []
   if (!loggedIn && !to.meta.public) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
   if (loggedIn && to.path === '/login') {
-    return homePath()
+    return homePath(owned)
+  }
+  if (loggedIn && to.path.startsWith('/user') && (owned.includes('ADMIN') || owned.includes('CREATOR'))) {
+    return homePath(owned)
   }
   const allow = to.meta.roles
   if (allow && allow.length > 0) {
-    const user = authApi.currentUser()
-    const owned = user?.roles || []
     const ok = owned.includes('ADMIN') || allow.some((role) => owned.includes(role))
     if (!ok) {
-      return homePath()
+      return homePath(owned)
     }
   }
   return true

@@ -17,7 +17,7 @@ public enum ErrorCode {
 
     UNAUTHORIZED(2001, "未登录或登录已过期"),
     FORBIDDEN(2002, "没有操作权限"),
-    LOGIN_FAILED(2003, "用户名或密码错误"),
+    LOGIN_FAILED(2003, "账号或密码错误"),
     TOKEN_INVALID(2004, "令牌无效"),
 
     USER_NOT_FOUND(3001, "用户不存在"),

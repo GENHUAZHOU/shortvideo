@@ -23,10 +23,16 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @Operation(summary = "账号密码登录")
-    @PostMapping("/login")
-    public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        return Result.ok(authService.login(request));
+    @Operation(summary = "普通用户登录（用户端）")
+    @PostMapping("/user/login")
+    public Result<LoginResponse> userLogin(@Valid @RequestBody LoginRequest request) {
+        return Result.ok(authService.userLogin(request));
+    }
+
+    @Operation(summary = "管理员/创作者登录（管理端）")
+    @PostMapping("/admin/login")
+    public Result<LoginResponse> adminLogin(@Valid @RequestBody LoginRequest request) {
+        return Result.ok(authService.adminLogin(request));
     }
 
     @Operation(summary = "普通用户注册")

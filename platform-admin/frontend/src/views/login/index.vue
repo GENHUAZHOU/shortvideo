@@ -24,7 +24,7 @@ async function submit() {
     if (!valid) return
     loading.value = true
     try {
-      const result = await userStore.login(form)
+      const result = await userStore.adminLogin(form)
       const roles = result.userInfo.roles || []
       const isAdmin = roles.includes('ADMIN')
       const isCreator = roles.includes('CREATOR')

@@ -29,7 +29,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * <p>
  * - 无状态会话，完全依赖 JWT；
  * - /api/auth/**、Swagger 文档与短视频浏览接口（推荐流/详情/评论列表）放行；
- * - /api/admin/** 要求 ADMIN 角色，/api/creator/** 要求 CREATOR 或 ADMIN；
+ * - /api/admin/** 要求 ADMIN 角色，/api/creator/** 要求 CREATOR 或 ADMIN，/api/user/** 要求 USER；
  * - 认证失败与越权均返回统一 Result 结构（HTTP 200 + 业务码由前端解析）。
  * </p>
  */
@@ -81,6 +81,7 @@ public class SecurityConfig {
                                 "/api/videos/recommend", "/api/videos/*", "/api/comments").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/creator/**").hasAnyRole("CREATOR", "ADMIN")
+                        .requestMatchers("/api/user/**").hasRole("USER")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

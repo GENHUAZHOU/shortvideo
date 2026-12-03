@@ -15,8 +15,14 @@ export const useUserStore = defineStore('user', () => {
     userInfo.value = result.userInfo
   }
 
-  async function login(params: LoginParams) {
-    const result = await authApi.login(params)
+  async function adminLogin(params: LoginParams) {
+    const result = await authApi.adminLogin(params)
+    setSession(result)
+    return result
+  }
+
+  async function userLogin(params: LoginParams) {
+    const result = await authApi.userLogin(params)
     setSession(result)
     return result
   }
@@ -45,5 +51,5 @@ export const useUserStore = defineStore('user', () => {
     return roles.value.includes('ADMIN')
   }
 
-  return { token, userInfo, roles, setSession, login, register, logout, hasRole, isAdmin }
+  return { token, userInfo, roles, setSession, adminLogin, userLogin, register, logout, hasRole, isAdmin }
 })

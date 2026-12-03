@@ -25,6 +25,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /** 认证服务：登录、刷新令牌、登出、当前用户。 */
@@ -40,7 +41,18 @@ public class AuthService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final StringRedisTemplate stringRedisTemplate;
 
-    public LoginResponse login(LoginRequest request) {
+    /** 用户端登录：仅普通用户，禁止管理员/创作者跨端登录。 */
+    public LoginResponse userLogin(LoginRequest request) {
+        return authenticate(request, roles -> roles.contains("USER")
+                && !roles.contains("ADMIN") && !roles.contains("CREATOR"));
+    }
+
+    /** 管理端登录：仅管理员或创作者，禁止普通用户跨端登录。 */
+    public LoginResponse adminLogin(LoginRequest request) {
+        return authenticate(request, roles -> roles.contains("ADMIN") || roles.contains("CREATOR"));
+    }
+
+    private LoginResponse authenticate(LoginRequest request, Predicate<List<String>> roleMatcher) {
         User user = userMapper.selectByUsername(request.getUsername());
         if (user == null) {
             throw BusinessException.of(ErrorCode.LOGIN_FAILED);
@@ -51,7 +63,11 @@ public class AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw BusinessException.of(ErrorCode.LOGIN_FAILED);
         }
-        return issueTokens(buildSecurityUser(user));
+        SecurityUser principal = buildSecurityUser(user);
+        if (!roleMatcher.test(principal.getRoles())) {
+            throw BusinessException.of(ErrorCode.LOGIN_FAILED);
+        }
+        return issueTokens(principal);
     }
 
     /** 普通用户注册：固定 USER 角色，注册成功后直接登录。 */

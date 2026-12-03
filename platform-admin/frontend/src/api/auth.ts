@@ -1,21 +1,23 @@
 import { http, tokenStorage } from './request'
 import type { LoginParams, LoginResult, RegisterParams, UserInfo } from '@/types'
 
+function persistSession(res: LoginResult) {
+  tokenStorage.set(res.accessToken, res.refreshToken)
+  localStorage.setItem('user_info', JSON.stringify(res.userInfo))
+  return res
+}
+
 export const authApi = {
-  login(params: LoginParams) {
-    return http.post<LoginResult>('/auth/login', params).then((res) => {
-      tokenStorage.set(res.accessToken, res.refreshToken)
-      localStorage.setItem('user_info', JSON.stringify(res.userInfo))
-      return res
-    })
+  adminLogin(params: LoginParams) {
+    return http.post<LoginResult>('/auth/admin/login', params).then(persistSession)
+  },
+
+  userLogin(params: LoginParams) {
+    return http.post<LoginResult>('/auth/user/login', params).then(persistSession)
   },
 
   register(params: RegisterParams) {
-    return http.post<LoginResult>('/auth/register', params).then((res) => {
-      tokenStorage.set(res.accessToken, res.refreshToken)
-      localStorage.setItem('user_info', JSON.stringify(res.userInfo))
-      return res
-    })
+    return http.post<LoginResult>('/auth/register', params).then(persistSession)
   },
 
   refresh(refreshToken: string) {

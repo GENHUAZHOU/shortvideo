@@ -45,7 +45,7 @@ async function submit() {
     loading.value = true
     try {
       if (mode.value === 'login') {
-        await userStore.login(loginForm)
+        await userStore.userLogin(loginForm)
         ElMessage.success('登录成功')
       } else {
         await userStore.register(registerForm)
