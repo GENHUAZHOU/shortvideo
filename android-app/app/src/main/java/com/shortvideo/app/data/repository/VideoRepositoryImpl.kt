@@ -4,6 +4,7 @@ import com.shortvideo.app.data.local.dao.VideoDao
 import com.shortvideo.app.data.local.entity.toDomain
 import com.shortvideo.app.data.local.entity.toEntity
 import com.shortvideo.app.data.remote.ApiService
+import com.shortvideo.app.data.remote.ProgressRequestBody
 import com.shortvideo.app.data.remote.dto.CommentRequestDto
 import com.shortvideo.app.data.remote.dto.FavoriteRequestDto
 import com.shortvideo.app.data.remote.dto.LikeRequestDto
@@ -11,6 +12,7 @@ import com.shortvideo.app.data.remote.dto.toDomain
 import com.shortvideo.app.domain.model.Comment
 import com.shortvideo.app.domain.model.FeedTab
 import com.shortvideo.app.domain.model.PublishDraft
+import com.shortvideo.app.domain.model.User
 import com.shortvideo.app.domain.model.Video
 import com.shortvideo.app.domain.repository.VideoRepository
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +24,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 
 /** 视频数据仓库：远程接口 + Room 缓存。 */
@@ -93,20 +96,40 @@ class VideoRepositoryImpl @Inject constructor(
         onProgress: (Float) -> Unit,
     ): Result<Video> = runCatching {
         withContext(Dispatchers.IO) {
-            // 骨架阶段使用 MultipartBody.Part 上传；真实进度回调需自定义 RequestBody 写入监听
             onProgress(0f)
             val file = File(draft.localPath)
-            val videoPart = MultipartBody.Part.createFormData(
-                "video",
-                file.name,
-                file.asRequestBody("video/*".toMediaTypeOrNull()),
-            )
+            require(file.exists()) { "视频文件不存在，请重新选择" }
+
+            val fileBody = ProgressRequestBody(file.asRequestBody("video/mp4".toMediaTypeOrNull())) { uploaded ->
+                onProgress((uploaded * 0.9f).coerceIn(0f, 1f))
+            }
+            val videoPart = MultipartBody.Part.createFormData("file", file.name, fileBody)
             val titleBody = draft.title.toRequestBody("text/plain".toMediaTypeOrNull())
-            val tagsBody = draft.tags.joinToString(",")
-                .toRequestBody("text/plain".toMediaTypeOrNull())
-            val result = api.publishVideo(videoPart, titleBody, tagsBody).toDomain()
+            val descriptionBody = draft.tags
+                .joinToString(" ") { "#$it" }
+                .takeIf { it.isNotBlank() }
+                ?.toRequestBody("text/plain".toMediaTypeOrNull())
+
+            val uploadResponse = api.uploadVideo(videoPart, titleBody, descriptionBody)
+            if (uploadResponse.code != 0) {
+                throw IOException(uploadResponse.message.ifBlank { "视频上传失败" })
+            }
+            val videoId = requireNotNull(uploadResponse.data) { "视频上传失败：未返回视频 ID" }
+            onProgress(0.95f)
+
+            val publishResponse = api.publishVideo(videoId)
+            if (publishResponse.code != 0) {
+                throw IOException(publishResponse.message.ifBlank { "提交发布失败" })
+            }
             onProgress(1f)
-            result
+
+            Video(
+                id = videoId.toString(),
+                title = draft.title,
+                coverUrl = "",
+                videoUrl = "",
+                author = User(id = "me", nickname = "我", avatarUrl = ""),
+            )
         }
     }
 }

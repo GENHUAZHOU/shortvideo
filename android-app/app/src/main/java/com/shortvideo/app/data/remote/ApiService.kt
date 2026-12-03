@@ -7,6 +7,7 @@ import com.shortvideo.app.data.remote.dto.FavoriteRequestDto
 import com.shortvideo.app.data.remote.dto.FollowRequestDto
 import com.shortvideo.app.data.remote.dto.LikeRequestDto
 import com.shortvideo.app.data.remote.dto.LoginRequestDto
+import com.shortvideo.app.data.remote.dto.LoginResponseDto
 import com.shortvideo.app.data.remote.dto.PageDto
 import com.shortvideo.app.data.remote.dto.RegisterRequestDto
 import com.shortvideo.app.data.remote.dto.UserDto
@@ -17,6 +18,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -67,17 +69,20 @@ interface ApiService {
     ): CommentDto
 
     @Multipart
-    @POST("videos/publish")
-    suspend fun publishVideo(
-        @Part video: MultipartBody.Part,
+    @POST("api/creator/videos/upload")
+    suspend fun uploadVideo(
+        @Part file: MultipartBody.Part,
         @Part("title") title: RequestBody,
-        @Part("tags") tags: RequestBody,
-    ): VideoDto
+        @Part("description") description: RequestBody?,
+    ): ApiResponse<Long>
 
-    @POST("auth/login")
-    suspend fun login(@Body request: LoginRequestDto): ApiResponse<UserDto>
+    @PUT("api/creator/videos/{id}/publish")
+    suspend fun publishVideo(@Path("id") videoId: Long): ApiResponse<Unit>
 
-    @POST("auth/register")
+    @POST("api/auth/login")
+    suspend fun login(@Body request: LoginRequestDto): ApiResponse<LoginResponseDto>
+
+    @POST("api/auth/register")
     suspend fun register(@Body request: RegisterRequestDto): ApiResponse<UserDto>
 
     @GET("users/{id}")

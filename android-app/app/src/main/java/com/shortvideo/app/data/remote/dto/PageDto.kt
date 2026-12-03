@@ -19,7 +19,7 @@ data class ApiResponse<T>(
 )
 
 @Serializable
-data class LoginRequestDto(val account: String, val password: String)
+data class LoginRequestDto(val username: String, val password: String)
 
 @Serializable
 data class RegisterRequestDto(

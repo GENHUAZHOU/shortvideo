@@ -28,9 +28,12 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun login(account: String, password: String): Result<User> = runCatching {
         val response = api.login(LoginRequestDto(account, password))
-        val dto = requireNotNull(response.data) { response.message.ifBlank { "登录失败" } }
-        val user = dto.toDomain()
-        prefs.saveToken(dto.token.orEmpty())
+        if (response.code != 0) {
+            throw IllegalStateException(response.message.ifBlank { "登录失败" })
+        }
+        val dto = requireNotNull(response.data) { "登录响应为空" }
+        val user = requireNotNull(dto.userInfo?.toDomain()) { "登录响应缺少用户信息" }
+        prefs.saveToken(dto.accessToken)
         prefs.saveUserId(user.id)
         userDao.upsert(user.toEntity())
         user
