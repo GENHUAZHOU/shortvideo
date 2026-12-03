@@ -76,6 +76,7 @@ function handleCommand(command: string) {
           </el-breadcrumb>
         </div>
         <div class="header-right">
+          <el-button text @click="router.push('/user/home')">用户主页</el-button>
           <el-button text @click="router.push('/creator/overview')">创作者中心</el-button>
           <el-dropdown @command="handleCommand">
             <span class="user-trigger">

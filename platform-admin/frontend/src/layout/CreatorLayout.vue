@@ -59,6 +59,7 @@ function handleCommand(command: string) {
         <el-badge :value="unread" :hidden="unread === 0">
           <el-button text @click="handleCommand('notifications')">消息</el-button>
         </el-badge>
+        <el-button text @click="router.push('/user/home')">用户主页</el-button>
         <el-button v-if="userStore.isAdmin()" text @click="handleCommand('admin')">管理端</el-button>
         <el-dropdown @command="handleCommand">
           <span class="user-trigger">

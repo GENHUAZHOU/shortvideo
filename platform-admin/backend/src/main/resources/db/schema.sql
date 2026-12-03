@@ -228,8 +228,17 @@ CREATE INDEX IF NOT EXISTS idx_stats_date ON video_stats_daily (stat_date DESC);
 -- ---------------------------- 初始化数据 ----------------------------
 -- 默认管理员 admin / 123456（BCrypt），首次部署后可修改密码
 INSERT INTO users (username, password_hash, nickname, role, status)
-SELECT 'admin', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '系统管理员', 'ADMIN', 1
+SELECT 'admin', '$2a$10$G/C5s2xHM41xpoeKlrnodOqyg0iSmhAmeaFSTPyGI6/4yw3AtS7P.', '系统管理员', 'ADMIN', 1
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'admin');
+
+-- 演示账号，便于分别体验三类用户的主页
+INSERT INTO users (username, password_hash, nickname, role, status)
+SELECT 'creator', '$2a$10$sf.YNLUGk5Oinewk2THdnOjnttBzSDDabnXXRMFB5l5DNRwKRg6eC', '演示创作者', 'CREATOR', 1
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'creator');
+
+INSERT INTO users (username, password_hash, nickname, role, status)
+SELECT 'user', '$2a$10$x.pq7mmzdoiSRf19K7t.KOFOddJT8lXkRR2VJMexaw9qCYEeGrEJ2', '演示观众', 'USER', 1
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'user');
 
 INSERT INTO categories (name, parent_id, sort, status)
 SELECT '推荐', 0, 0, 1 WHERE NOT EXISTS (SELECT 1 FROM categories WHERE name = '推荐');

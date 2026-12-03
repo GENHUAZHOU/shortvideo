@@ -73,4 +73,12 @@ public class Video {
 
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
+
+    /** 推荐流展示用：创作者昵称（非表字段）。 */
+    @TableField(exist = false)
+    private String creatorName;
+
+    /** 推荐流展示用：创作者头像（非表字段）。 */
+    @TableField(exist = false)
+    private String creatorAvatar;
 }

@@ -169,7 +169,7 @@ onMounted(() => load().catch(() => {}))
           <template #default="{ row }">
             <el-switch
               :model-value="row.status === 1"
-              @change="(v) => toggleStatus(row, v ? 1 : 0)"
+              @change="toggleStatus(row, $event ? 1 : 0)"
             />
           </template>
         </el-table-column>

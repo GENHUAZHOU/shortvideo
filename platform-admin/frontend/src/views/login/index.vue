@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import { resolveHomePath } from '@/utils/role'
 import type { LoginParams } from '@/types'
 
 const router = useRouter()
@@ -26,9 +27,10 @@ async function submit() {
     try {
       const result = await userStore.login(form)
       const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
-      const target = redirect.startsWith('/')
+      const homePages = ['/admin/dashboard', '/creator/overview', '/user/home']
+      const target = redirect.startsWith('/') && !homePages.includes(redirect)
         ? redirect
-        : result.userInfo.roles.includes('ADMIN') ? '/admin/dashboard' : '/creator/overview'
+        : resolveHomePath(result.userInfo.roles)
       router.push(target)
       ElMessage.success('登录成功')
     } finally {
@@ -43,7 +45,7 @@ async function submit() {
     <div class="login-intro">
       <div class="intro-logo">SV</div>
       <h1>短视频平台运营中心</h1>
-      <p>管理端审核内容、洞察数据；创作者端上传发布、追踪表现。</p>
+      <p>管理端审核内容、洞察数据；创作者端上传发布、追踪表现；普通用户沉浸式浏览推荐视频。</p>
       <ul class="intro-points">
         <li>视频上传 · 转码 · 发布 · 审核全流程</li>
         <li>实时数据统计与创作者成长看板</li>
@@ -73,7 +75,7 @@ async function submit() {
             登录
           </el-button>
         </el-form>
-        <div class="login-tip">初始管理员账号：admin / 123456</div>
+        <div class="login-tip">演示账号：admin / creator / user，密码均为 123456</div>
       </div>
     </div>
   </div>

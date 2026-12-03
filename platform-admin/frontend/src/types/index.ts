@@ -52,6 +52,8 @@ export interface UserVO {
 export interface Video {
   id: number
   creatorId: number
+  creatorName?: string
+  creatorAvatar?: string
   title: string
   description?: string
   categoryId?: number

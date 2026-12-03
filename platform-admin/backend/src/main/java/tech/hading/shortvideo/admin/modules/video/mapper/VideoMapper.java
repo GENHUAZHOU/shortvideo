@@ -12,9 +12,11 @@ import java.util.List;
 @Mapper
 public interface VideoMapper extends BaseMapper<Video> {
 
-    /** 推荐流：按分类取已发布视频，按热度排序。 */
-    @Select("SELECT * FROM videos WHERE status = 3 AND (#{categoryId} IS NULL OR category_id = #{categoryId}) " +
-            "ORDER BY (like_count * 2 + favorite_count * 3 + view_count / 10) DESC LIMIT #{limit}")
+    /** 推荐流：按分类取已发布视频，按热度排序，并带上创作者展示信息。 */
+    @Select("SELECT v.*, u.nickname AS creator_name, u.avatar AS creator_avatar " +
+            "FROM videos v LEFT JOIN users u ON u.id = v.creator_id " +
+            "WHERE v.status = 3 AND (#{categoryId} IS NULL OR v.category_id = #{categoryId}) " +
+            "ORDER BY (v.like_count * 2 + v.favorite_count * 3 + v.view_count / 10) DESC LIMIT #{limit}")
     List<Video> selectRecommend(@Param("categoryId") Long categoryId, @Param("limit") int limit);
 
     @Select("SELECT status, COUNT(*) FROM videos GROUP BY status")

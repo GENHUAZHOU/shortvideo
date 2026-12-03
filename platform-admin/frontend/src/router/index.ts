@@ -1,9 +1,11 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import AdminLayout from '@/layout/AdminLayout.vue'
 import CreatorLayout from '@/layout/CreatorLayout.vue'
+import UserLayout from '@/layout/UserLayout.vue'
 import LoginView from '@/views/login/index.vue'
 import { tokenStorage } from '@/api/request'
 import { authApi } from '@/api/auth'
+import { homePath } from '@/utils/role'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -23,7 +25,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/',
-    redirect: '/admin/dashboard'
+    redirect: '/user/home'
   },
   {
     path: '/admin',
@@ -108,6 +110,20 @@ const routes: RouteRecordRaw[] = [
     ]
   },
   {
+    path: '/user',
+    component: UserLayout,
+    redirect: '/user/home',
+    meta: { title: '短视频', roles: ['USER', 'CREATOR'] },
+    children: [
+      {
+        path: 'home',
+        name: 'user-home',
+        component: () => import('@/views/user/home.vue'),
+        meta: { title: '推荐', roles: ['USER', 'CREATOR'] }
+      }
+    ]
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     redirect: '/'
@@ -141,10 +157,5 @@ router.beforeEach((to) => {
   }
   return true
 })
-
-function homePath() {
-  const user = authApi.currentUser()
-  return user?.roles?.includes('ADMIN') ? '/admin/dashboard' : '/creator/overview'
-}
 
 export default router
