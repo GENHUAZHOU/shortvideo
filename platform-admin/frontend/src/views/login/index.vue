@@ -3,7 +3,6 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { useUserStore } from '@/stores/user'
-import { homePath } from '@/utils/role'
 import type { LoginParams } from '@/types'
 
 const router = useRouter()
@@ -27,13 +26,18 @@ async function submit() {
     try {
       const result = await userStore.login(form)
       const roles = result.userInfo.roles || []
-      if (!roles.includes('ADMIN') && !roles.includes('CREATOR')) {
+      const isAdmin = roles.includes('ADMIN')
+      const isCreator = roles.includes('CREATOR')
+      if (!isAdmin && !isCreator) {
         await userStore.logout()
         ElMessage.error('账号或密码错误')
         return
       }
       const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
-      const target = redirect.startsWith('/') && redirect !== '/' ? redirect : homePath()
+      const allowedPrefix = isAdmin ? '/admin' : '/creator'
+      const target = redirect === allowedPrefix || redirect.startsWith(`${allowedPrefix}/`)
+        ? redirect
+        : isAdmin ? '/admin/dashboard' : '/creator/overview'
       router.push(target)
       ElMessage.success('登录成功')
     } finally {
