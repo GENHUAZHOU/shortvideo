@@ -4,6 +4,7 @@ import tech.hading.shortvideo.admin.common.Result;
 import tech.hading.shortvideo.admin.modules.auth.dto.LoginRequest;
 import tech.hading.shortvideo.admin.modules.auth.dto.LoginResponse;
 import tech.hading.shortvideo.admin.modules.auth.dto.RefreshTokenRequest;
+import tech.hading.shortvideo.admin.modules.auth.dto.RegisterRequest;
 import tech.hading.shortvideo.admin.modules.auth.service.AuthService;
 import tech.hading.shortvideo.admin.security.JwtAuthenticationFilter;
 import tech.hading.shortvideo.admin.security.SecurityUser;
@@ -26,6 +27,12 @@ public class AuthController {
     @PostMapping("/login")
     public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return Result.ok(authService.login(request));
+    }
+
+    @Operation(summary = "普通用户注册")
+    @PostMapping("/register")
+    public Result<LoginResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return Result.ok(authService.register(request));
     }
 
     @Operation(summary = "刷新访问令牌")

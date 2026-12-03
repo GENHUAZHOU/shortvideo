@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
+import UserAuthDialog from '@/components/UserAuthDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const authVisible = ref(false)
 
 const keyword = ref(typeof route.query.keyword === 'string' ? route.query.keyword : '')
 const activeTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'recommend')
@@ -38,13 +40,22 @@ function search() {
   updateQuery({ keyword: keyword.value.trim() })
 }
 
+function openAuth() {
+  authVisible.value = true
+}
+
+onMounted(() => window.addEventListener('user-auth-required', openAuth))
+onBeforeUnmount(() => window.removeEventListener('user-auth-required', openAuth))
+
 function handleCommand(command: string) {
   if (command === 'logout') {
-    userStore.logout().finally(() => router.push('/login'))
+    userStore.logout().finally(() => router.push('/user/home'))
   } else if (command === 'admin') {
     router.push('/admin/dashboard')
   } else if (command === 'creator') {
     router.push('/creator/overview')
+  } else if (command === 'profile') {
+    router.push('/user/profile')
   }
 }
 </script>
@@ -76,34 +87,42 @@ function handleCommand(command: string) {
         </el-input>
       </div>
       <div class="user-actions">
-        <el-button v-if="userStore.isAdmin()" text @click="handleCommand('admin')">管理端</el-button>
-        <el-button v-if="userStore.hasRole('CREATOR')" text @click="handleCommand('creator')">
-          创作者中心
+        <el-button v-if="!userStore.token" type="primary" size="small" @click="authVisible = true">
+          登录 / 注册
         </el-button>
-        <el-dropdown popper-class="user-dropdown" @command="handleCommand">
-          <span class="user-trigger">
-            <el-avatar :size="30" :src="userStore.userInfo?.avatar">
-              {{ (userStore.userInfo?.nickname || userStore.userInfo?.username || 'U').slice(0, 1) }}
-            </el-avatar>
-            <span class="user-name">
-              {{ userStore.userInfo?.nickname || userStore.userInfo?.username || '普通用户' }}
+        <template v-else>
+          <el-button text @click="handleCommand('profile')">个人中心</el-button>
+          <el-button v-if="userStore.isAdmin()" text @click="handleCommand('admin')">管理端</el-button>
+          <el-button v-if="userStore.hasRole('CREATOR')" text @click="handleCommand('creator')">
+            创作者中心
+          </el-button>
+          <el-dropdown popper-class="user-dropdown" @command="handleCommand">
+            <span class="user-trigger">
+              <el-avatar :size="30" :src="userStore.userInfo?.avatar">
+                {{ (userStore.userInfo?.nickname || userStore.userInfo?.username || 'U').slice(0, 1) }}
+              </el-avatar>
+              <span class="user-name">
+                {{ userStore.userInfo?.nickname || userStore.userInfo?.username || '普通用户' }}
+              </span>
             </span>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item v-if="userStore.isAdmin()" command="admin">前往管理端</el-dropdown-item>
-              <el-dropdown-item v-if="userStore.hasRole('CREATOR')" command="creator">
-                前往创作者中心
-              </el-dropdown-item>
-              <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="profile">个人中心</el-dropdown-item>
+                <el-dropdown-item v-if="userStore.isAdmin()" command="admin">前往管理端</el-dropdown-item>
+                <el-dropdown-item v-if="userStore.hasRole('CREATOR')" command="creator">
+                  前往创作者中心
+                </el-dropdown-item>
+                <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </template>
       </div>
     </el-header>
     <el-main class="user-main">
       <router-view />
     </el-main>
+    <UserAuthDialog v-model:visible="authVisible" />
   </el-container>
 </template>
 

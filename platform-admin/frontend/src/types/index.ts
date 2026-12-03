@@ -29,12 +29,67 @@ export interface LoginParams {
   password: string
 }
 
+export interface RegisterParams {
+  username: string
+  password: string
+  nickname?: string
+}
+
 export interface LoginResult {
   accessToken: string
   refreshToken: string
   tokenType: string
   expiresIn: number
   userInfo: UserInfo
+}
+
+export interface FollowItem {
+  id: number
+  nickname?: string
+  avatar?: string
+  followedAt?: string
+}
+
+export interface UserProfile {
+  id: number
+  username: string
+  nickname?: string
+  avatar?: string
+  phone?: string
+  email?: string
+  createdAt: string
+  followingCount: number
+  followerCount: number
+  likeCount: number
+  historyCount: number
+  favoriteCount: number
+  recentFollowing: FollowItem[]
+}
+
+export interface ProfileUpdateParams {
+  nickname?: string
+  avatar?: string
+  phone?: string
+  email?: string
+}
+
+export interface PasswordChangeParams {
+  oldPassword: string
+  newPassword: string
+}
+
+export interface UserVideoItem {
+  id: number
+  title: string
+  description?: string
+  coverUrl?: string
+  playUrl?: string
+  creatorId?: number
+  creatorName?: string
+  viewCount: number
+  likeCount: number
+  commentCount: number
+  actionAt: string
 }
 
 export interface UserVO {

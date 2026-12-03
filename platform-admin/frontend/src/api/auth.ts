@@ -1,9 +1,17 @@
 import { http, tokenStorage } from './request'
-import type { LoginParams, LoginResult, UserInfo } from '@/types'
+import type { LoginParams, LoginResult, RegisterParams, UserInfo } from '@/types'
 
 export const authApi = {
   login(params: LoginParams) {
     return http.post<LoginResult>('/auth/login', params).then((res) => {
+      tokenStorage.set(res.accessToken, res.refreshToken)
+      localStorage.setItem('user_info', JSON.stringify(res.userInfo))
+      return res
+    })
+  },
+
+  register(params: RegisterParams) {
+    return http.post<LoginResult>('/auth/register', params).then((res) => {
       tokenStorage.set(res.accessToken, res.refreshToken)
       localStorage.setItem('user_info', JSON.stringify(res.userInfo))
       return res

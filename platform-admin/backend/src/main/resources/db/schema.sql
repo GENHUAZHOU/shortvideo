@@ -142,6 +142,19 @@ CREATE TABLE IF NOT EXISTS likes (
 COMMENT ON TABLE likes IS '视频点赞记录，用户与视频唯一';
 CREATE INDEX IF NOT EXISTS idx_likes_video ON likes (video_id);
 
+-- ---------------------------- 播放历史表 ----------------------------
+CREATE TABLE IF NOT EXISTS play_history (
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    BIGINT    NOT NULL,
+    video_id   BIGINT    NOT NULL,
+    played_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_play_user_video UNIQUE (user_id, video_id),
+    CONSTRAINT fk_play_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_play_video FOREIGN KEY (video_id) REFERENCES videos (id) ON DELETE CASCADE
+);
+COMMENT ON TABLE play_history IS '用户视频播放历史，最近播放时间以 played_at 记录';
+CREATE INDEX IF NOT EXISTS idx_play_user_played ON play_history (user_id, played_at DESC);
+
 -- ---------------------------- 收藏表 ----------------------------
 CREATE TABLE IF NOT EXISTS favorites (
     id         BIGSERIAL PRIMARY KEY,

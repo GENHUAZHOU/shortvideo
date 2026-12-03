@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { authApi } from '@/api/auth'
 import { tokenStorage } from '@/api/request'
-import type { LoginParams, UserInfo } from '@/types'
+import type { LoginParams, LoginResult, RegisterParams, UserInfo } from '@/types'
 
 /** 用户会话状态：令牌、用户信息与角色判定。 */
 export const useUserStore = defineStore('user', () => {
@@ -10,10 +10,20 @@ export const useUserStore = defineStore('user', () => {
   const userInfo = ref<UserInfo | null>(authApi.currentUser())
   const roles = computed<string[]>(() => userInfo.value?.roles || [])
 
-  async function login(params: LoginParams) {
-    const result = await authApi.login(params)
+  function setSession(result: LoginResult) {
     token.value = result.accessToken
     userInfo.value = result.userInfo
+  }
+
+  async function login(params: LoginParams) {
+    const result = await authApi.login(params)
+    setSession(result)
+    return result
+  }
+
+  async function register(params: RegisterParams) {
+    const result = await authApi.register(params)
+    setSession(result)
     return result
   }
 
@@ -35,5 +45,5 @@ export const useUserStore = defineStore('user', () => {
     return roles.value.includes('ADMIN')
   }
 
-  return { token, userInfo, roles, login, logout, hasRole, isAdmin }
+  return { token, userInfo, roles, setSession, login, register, logout, hasRole, isAdmin }
 })

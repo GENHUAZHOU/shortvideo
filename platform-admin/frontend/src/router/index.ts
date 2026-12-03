@@ -113,13 +113,19 @@ const routes: RouteRecordRaw[] = [
     path: '/user',
     component: UserLayout,
     redirect: '/user/home',
-    meta: { title: '短视频', roles: ['USER', 'CREATOR'] },
+    meta: { title: '短视频', public: true },
     children: [
       {
         path: 'home',
         name: 'user-home',
         component: () => import('@/views/user/home.vue'),
-        meta: { title: '推荐', roles: ['USER', 'CREATOR'] }
+        meta: { title: '推荐', public: true }
+      },
+      {
+        path: 'profile',
+        name: 'user-profile',
+        component: () => import('@/views/user/profile.vue'),
+        meta: { title: '个人中心', roles: ['USER', 'CREATOR'] }
       }
     ]
   },

@@ -9,6 +9,7 @@ import {
 import { videoApi } from '@/api/video'
 import { commentApi } from '@/api/comment'
 import { interactionApi, type FollowUser, type InteractionStatus } from '@/api/interaction'
+import { userPortalApi } from '@/api/userPortal'
 import { useUserStore } from '@/stores/user'
 import type { CommentVO, Video } from '@/types'
 
@@ -22,10 +23,18 @@ const followingUsers = ref<FollowUser[]>([])
 const followingIds = ref<Set<number>>(new Set())
 const statusMap = reactive<Record<number, InteractionStatus>>({})
 const pausedMap = reactive<Record<number, boolean>>({})
+const muted = ref(true)
 const scrollRef = ref<HTMLElement | null>(null)
 
 const activeTab = computed(() => String(route.query.tab || 'recommend'))
 const keyword = computed(() => String(route.query.keyword || ''))
+
+const emptyDescription = computed(() => {
+  if (activeTab.value === 'following') {
+    return userStore.token ? '还没有关注的创作者作品，去推荐看看' : '登录后即可查看关注的创作者作品'
+  }
+  return keyword.value ? '没有找到相关视频' : '暂无推荐视频'
+})
 
 const feedVideos = computed(() => {
   let list = videos.value
@@ -50,6 +59,13 @@ const commentLoading = ref(false)
 const sending = ref(false)
 
 let observer: IntersectionObserver | null = null
+
+function requireLogin(): boolean {
+  if (userStore.token) return true
+  ElMessage.info('请先登录后再操作')
+  window.dispatchEvent(new CustomEvent('user-auth-required'))
+  return false
+}
 
 function formatCount(value?: number) {
   const count = Number(value || 0)
@@ -94,6 +110,7 @@ async function loadFeed() {
 }
 
 async function loadFollowing() {
+  if (!userStore.token) return
   try {
     followingUsers.value = await interactionApi.following()
     followingIds.value = new Set(followingUsers.value.map((user) => Number(user.id)))
@@ -103,7 +120,7 @@ async function loadFollowing() {
 }
 
 async function loadStatus(videoId: number) {
-  if (statusMap[videoId]) return
+  if (!userStore.token || statusMap[videoId]) return
   try {
     statusMap[videoId] = await interactionApi.status(videoId)
   } catch {
@@ -121,6 +138,9 @@ function bindObserver() {
         element.play().catch(() => {})
         pausedMap[videoId] = false
         loadStatus(videoId)
+        if (userStore.token) {
+          userPortalApi.recordHistory(videoId).catch(() => {})
+        }
       } else {
         element.pause()
       }
@@ -143,6 +163,13 @@ function togglePlay(videoId: number) {
   }
 }
 
+function toggleMute() {
+  muted.value = !muted.value
+  document.querySelectorAll<HTMLVideoElement>('.feed-video').forEach((element) => {
+    element.muted = muted.value
+  })
+}
+
 function scrollStage(direction: number) {
   const container = scrollRef.value
   if (!container) return
@@ -154,6 +181,7 @@ function resetFeed() {
 }
 
 async function toggleLike(video: Video) {
+  if (!requireLogin()) return
   try {
     const liked = await interactionApi.like(video.id)
     statusMap[video.id] = { ...ensureStatus(video.id), liked: liked ? 1 : 0 }
@@ -165,6 +193,7 @@ async function toggleLike(video: Video) {
 }
 
 async function toggleFavorite(video: Video) {
+  if (!requireLogin()) return
   try {
     const favorited = await interactionApi.favorite(video.id)
     statusMap[video.id] = { ...ensureStatus(video.id), favorited: favorited ? 1 : 0 }
@@ -176,6 +205,7 @@ async function toggleFavorite(video: Video) {
 }
 
 async function toggleFollow(video: Video) {
+  if (!requireLogin()) return
   if (video.creatorId === userStore.userInfo?.userId) {
     ElMessage.info('不能关注自己')
     return
@@ -209,6 +239,7 @@ async function openComments(video: Video) {
 }
 
 async function sendComment() {
+  if (!requireLogin()) return
   const content = commentText.value.trim()
   if (!content || !commentVideo.value) return
   sending.value = true
@@ -242,6 +273,13 @@ onMounted(async () => {
   await Promise.all([loadFeed(), loadFollowing()])
   await nextTick()
   bindObserver()
+  const targetId = Number(route.query.video)
+  if (targetId) {
+    const index = feedVideos.value.findIndex((video) => video.id === targetId)
+    if (index >= 0 && scrollRef.value) {
+      scrollRef.value.scrollTop = index * scrollRef.value.clientHeight
+    }
+  }
 })
 
 onBeforeUnmount(() => {
@@ -252,8 +290,11 @@ onBeforeUnmount(() => {
 <template>
   <div class="feed-page" v-loading="loading">
     <div v-if="!loading && feedVideos.length === 0" class="feed-empty">
-      <el-empty :description="activeTab === 'following' ? '还没有关注的创作者作品，去推荐看看' : keyword ? '没有找到相关视频' : '暂无推荐视频'">
-        <el-button type="primary" @click="resetFeed">返回推荐</el-button>
+      <el-empty :description="emptyDescription">
+        <el-button v-if="activeTab === 'following' && !userStore.token" type="primary" @click="requireLogin">
+          登录后查看
+        </el-button>
+        <el-button v-else type="primary" @click="resetFeed">返回推荐</el-button>
       </el-empty>
     </div>
 
@@ -271,7 +312,7 @@ onBeforeUnmount(() => {
           :src="video.playUrl || undefined"
           :poster="video.coverUrl || undefined"
           loop
-          muted
+          :muted="muted"
           playsinline
           preload="none"
           @click="togglePlay(video.id)"
@@ -324,6 +365,22 @@ onBeforeUnmount(() => {
           <button type="button" class="action" @click="shareVideo(video)">
             <el-icon :size="30"><Share /></el-icon>
             <span>分享</span>
+          </button>
+          <button
+            type="button"
+            class="action sound-btn"
+            :title="muted ? '开启声音' : '关闭声音'"
+            @click="toggleMute"
+          >
+            <svg v-if="muted" viewBox="0 0 1024 1024" width="30" height="30" fill="currentColor">
+              <path d="M224 384v256h192l256 224V160L416 384H224z" />
+              <path d="M704 416l45-45 90 90 90-90 45 45-90 90 90 90-45 45-90-90-90 90-45-45 90-90z" />
+            </svg>
+            <svg v-else viewBox="0 0 1024 1024" width="30" height="30" fill="currentColor">
+              <path d="M224 384v256h192l256 224V160L416 384H224z" />
+              <path d="M736 352l-45 45c35 35 56 83 56 135s-21 100-56 135l45 45c51-51 83-120 83-196s-32-145-83-164z" />
+            </svg>
+            <span>{{ muted ? '开启声音' : '声音已开' }}</span>
           </button>
         </aside>
 
@@ -531,6 +588,16 @@ onBeforeUnmount(() => {
 }
 .action.active {
   color: #fe2c55;
+}
+.sound-btn {
+  margin-top: 4px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+}
+.sound-btn span {
+  display: none;
 }
 .stage-nav {
   position: absolute;

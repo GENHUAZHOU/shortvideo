@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -27,7 +28,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * Spring Security 配置。
  * <p>
  * - 无状态会话，完全依赖 JWT；
- * - /api/auth/** 与 Swagger 文档放行；
+ * - /api/auth/**、Swagger 文档与短视频浏览接口（推荐流/详情/评论列表）放行；
  * - /api/admin/** 要求 ADMIN 角色，/api/creator/** 要求 CREATOR 或 ADMIN；
  * - 认证失败与越权均返回统一 Result 结构（HTTP 200 + 业务码由前端解析）。
  * </p>
@@ -75,6 +76,9 @@ public class SecurityConfig {
                                 "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html",
                                 "/actuator/health", "/error", "/favicon.ico"
                         ).permitAll()
+                        // 短视频首页浏览无需登录：推荐流、视频详情、评论列表开放读权限
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/videos/recommend", "/api/videos/*", "/api/comments").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/creator/**").hasAnyRole("CREATOR", "ADMIN")
                         .anyRequest().authenticated())

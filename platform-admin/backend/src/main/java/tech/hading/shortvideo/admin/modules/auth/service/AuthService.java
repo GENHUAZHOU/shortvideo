@@ -5,6 +5,7 @@ import tech.hading.shortvideo.admin.common.ErrorCode;
 import tech.hading.shortvideo.admin.modules.auth.dto.LoginRequest;
 import tech.hading.shortvideo.admin.modules.auth.dto.LoginResponse;
 import tech.hading.shortvideo.admin.modules.auth.dto.RefreshTokenRequest;
+import tech.hading.shortvideo.admin.modules.auth.dto.RegisterRequest;
 import tech.hading.shortvideo.admin.modules.user.entity.User;
 import tech.hading.shortvideo.admin.modules.user.mapper.UserMapper;
 import tech.hading.shortvideo.admin.security.JwtTokenProvider;
@@ -18,6 +19,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -48,6 +50,23 @@ public class AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw BusinessException.of(ErrorCode.LOGIN_FAILED);
         }
+        return issueTokens(buildSecurityUser(user));
+    }
+
+    /** 普通用户注册：固定 USER 角色，注册成功后直接登录。 */
+    public LoginResponse register(RegisterRequest request) {
+        String username = request.getUsername().trim();
+        if (userMapper.selectByUsername(username) != null) {
+            throw BusinessException.of(ErrorCode.USER_EXISTS);
+        }
+        User user = new User();
+        user.setUsername(username);
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setNickname(StringUtils.hasText(request.getNickname())
+                ? request.getNickname().trim() : username);
+        user.setRole("USER");
+        user.setStatus(1);
+        userMapper.insert(user);
         return issueTokens(buildSecurityUser(user));
     }
 
