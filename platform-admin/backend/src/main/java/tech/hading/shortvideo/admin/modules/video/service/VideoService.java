@@ -98,7 +98,9 @@ public class VideoService extends ServiceImpl<VideoMapper, Video> {
             wrapper.eq(Video::getStatus, status);
         }
         wrapper.orderByDesc(Video::getCreatedAt);
-        return PageResult.of(page(new Page<>(current, size), wrapper));
+        PageResult<Video> result = PageResult.of(page(new Page<>(current, size), wrapper));
+        result.getRecords().forEach(this::fillPlayUrl);
+        return result;
     }
 
     public PageResult<Video> pageForAdmin(long current, long size, Integer status, String keyword) {
@@ -110,11 +112,15 @@ public class VideoService extends ServiceImpl<VideoMapper, Video> {
             wrapper.like(Video::getTitle, keyword);
         }
         wrapper.orderByDesc(Video::getCreatedAt);
-        return PageResult.of(page(new Page<>(current, size), wrapper));
+        PageResult<Video> result = PageResult.of(page(new Page<>(current, size), wrapper));
+        result.getRecords().forEach(this::fillPlayUrl);
+        return result;
     }
 
     public List<Video> recommend(Long categoryId, int limit) {
-        return baseMapper.selectRecommend(categoryId, Math.min(limit, 50));
+        List<Video> videos = baseMapper.selectRecommend(categoryId, Math.min(limit, 50));
+        videos.forEach(this::fillPlayUrl);
+        return videos;
     }
 
     /** 视频详情：仅已发布视频对外提供播放地址。 */
@@ -123,10 +129,8 @@ public class VideoService extends ServiceImpl<VideoMapper, Video> {
         if (video == null) {
             throw BusinessException.of(ErrorCode.VIDEO_NOT_FOUND);
         }
-        if (video.getStatus() == VideoStatus.PUBLISHED.getCode()
-                && !StringUtils.hasText(video.getPlayUrl())
-                && StringUtils.hasText(video.getObjectName())) {
-            video.setPlayUrl(minioService.publicUrl(video.getObjectName()));
+        if (video.getStatus() == VideoStatus.PUBLISHED.getCode()) {
+            fillPlayUrl(video);
         }
         return video;
     }
@@ -157,6 +161,14 @@ public class VideoService extends ServiceImpl<VideoMapper, Video> {
             minioService.remove(video.getObjectName());
         }
         removeById(videoId);
+    }
+
+    /** play_url 不落库，读取时按原始对象名生成可播放地址。 */
+    private void fillPlayUrl(Video video) {
+        if (video != null && !StringUtils.hasText(video.getPlayUrl())
+                && StringUtils.hasText(video.getObjectName())) {
+            video.setPlayUrl(minioService.publicUrl(video.getObjectName()));
+        }
     }
 
     /** mp4 可直接播放/发布，无需调用 ffmpeg 转码。 */
