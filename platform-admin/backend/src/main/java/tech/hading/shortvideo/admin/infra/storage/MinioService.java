@@ -9,6 +9,7 @@ import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
+import io.minio.SetBucketPolicyArgs;
 import io.minio.http.Method;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.net.URI;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -40,9 +43,24 @@ public class MinioService {
                 minioClient.makeBucket(MakeBucketArgs.builder().bucket(minioConfig.getBucket()).build());
                 log.info("MinIO 桶已创建: {}", minioConfig.getBucket());
             }
+            minioClient.setBucketPolicy(SetBucketPolicyArgs.builder()
+                    .bucket(minioConfig.getBucket())
+                    .config(publicReadPolicy())
+                    .build());
+            log.info("MinIO 视频对象已开放匿名读取: bucket={}", minioConfig.getBucket());
         } catch (Exception e) {
             log.error("初始化 MinIO 桶失败", e);
         }
+    }
+
+    /** 浏览器 video 标签不带签名，需允许匿名读取视频对象。 */
+    private String publicReadPolicy() {
+        String bucket = minioConfig.getBucket();
+        return "{\"Version\":\"2012-10-17\",\"Statement\":[{" +
+                "\"Effect\":\"Allow\",\"Principal\":{\"AWS\":[\"*\"]}," +
+                "\"Action\":\"s3:GetObject\"," +
+                "\"Resource\":[\"arn:aws:s3:::" + bucket + "/videos/*\"," +
+                "\"arn:aws:s3:::" + bucket + "/transcoded/*\"]}]}";
     }
 
     /** 上传文件，返回对象名（objectName）。 */
@@ -79,13 +97,44 @@ public class MinioService {
         }
     }
 
-    /** 对外可访问的播放地址：优先使用 Nginx 代理域名。 */
+    /** 对外播放地址：MinIO 直连用桶路径，其他域名走 Nginx 的 /video/ 代理。 */
     public String publicUrl(String objectName) {
         String domain = minioConfig.getPublicDomain();
         if (domain == null || domain.isBlank()) {
             return presignedUrl(objectName);
         }
-        return domain.replaceAll("/$", "") + "/" + minioConfig.getBucket() + "/" + objectName;
+        String base = domain.replaceAll("/+$", "");
+        if (base.startsWith("/")) {
+            return base + "/" + objectName;
+        }
+        if (base.endsWith("/video")) {
+            base = base.substring(0, base.length() - "/video".length());
+        }
+        String bucket = minioConfig.getBucket();
+        if (sameOrigin(base, minioConfig.getEndpoint()) && base.endsWith("/" + bucket)) {
+            base = base.substring(0, base.length() - bucket.length() - 1);
+        }
+        if (sameOrigin(base, minioConfig.getEndpoint())) {
+            return base + "/" + bucket + "/" + objectName;
+        }
+        return base + "/video/" + objectName;
+    }
+
+    private boolean sameOrigin(String left, String right) {
+        try {
+            URI a = URI.create(left);
+            URI b = URI.create(right);
+            return Objects.equals(a.getHost(), b.getHost()) && portOf(a) == portOf(b);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private int portOf(URI uri) {
+        if (uri.getPort() > 0) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
     }
 
     public void remove(String objectName) {
