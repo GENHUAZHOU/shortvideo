@@ -73,9 +73,10 @@ minio:
   bucket: ${MINIO_BUCKET:shortvideo}
   public-domain: ${MINIO_PUBLIC_DOMAIN:http://localhost:8081}
 
-# JWT
+# JWT（管理端与用户端使用独立密钥，令牌无法跨体系互换）
 jwt:
-  secret: ${JWT_SECRET:shortvideo-default-secret-key-please-override-in-env}
+  admin-secret: ${JWT_ADMIN_SECRET:shortvideo-admin-secret-key-please-override}
+  user-secret: ${JWT_USER_SECRET:shortvideo-user-secret-key-please-override}
   expiration-ms: 7200000
   refresh-expiration-ms: 604800000
 

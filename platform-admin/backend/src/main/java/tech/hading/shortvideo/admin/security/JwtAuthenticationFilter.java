@@ -42,12 +42,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(BLACKLIST_PREFIX + token))) {
                     log.debug("令牌已失效（黑名单）: {}", token.substring(0, Math.min(12, token.length())));
-                } else if (tokenProvider.validate(token)) {
-                    SecurityUser user = tokenProvider.resolveUser(token);
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                } else {
+                    SecurityUser user = resolveBySystem(token, request.getRequestURI());
+                    if (user != null) {
+                        UsernamePasswordAuthenticationToken authentication =
+                                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    }
                 }
             } catch (JwtException | IllegalArgumentException e) {
                 log.debug("JWT 解析失败，按未登录处理: {}", e.getMessage());
@@ -55,6 +57,30 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * 按请求路径选择密钥体系解析令牌：
+     * 管理端/创作端路径仅接受管理端令牌，用户端路径仅接受用户端令牌，
+     * 其余路径（如认证相关接口）依次尝试两个体系，实现令牌无法跨体系互换。
+     */
+    private SecurityUser resolveBySystem(String token, String uri) {
+        AuthSystem fixed = systemForPath(uri);
+        if (fixed != null) {
+            return tokenProvider.validate(token, fixed) ? tokenProvider.resolveUser(token, fixed) : null;
+        }
+        AuthSystem resolved = tokenProvider.resolveSystem(token);
+        return tokenProvider.resolveUser(token, resolved);
+    }
+
+    private AuthSystem systemForPath(String path) {
+        if (path.startsWith("/api/user/")) {
+            return AuthSystem.USER;
+        }
+        if (path.startsWith("/api/admin/") || path.startsWith("/api/creator/")) {
+            return AuthSystem.ADMIN;
+        }
+        return null;
     }
 
     /** 支持标准 Bearer 头，也兼容前端直接传 token 的场景。 */

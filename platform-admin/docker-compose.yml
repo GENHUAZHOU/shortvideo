@@ -71,7 +71,8 @@ services:
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       MINIO_BUCKET: ${MINIO_BUCKET:-shortvideo}
       MINIO_PUBLIC_DOMAIN: http://localhost:8081/video
-      JWT_SECRET: ${JWT_SECRET:-shortvideo-default-secret-key-please-override-in-env}
+      JWT_ADMIN_SECRET: ${JWT_ADMIN_SECRET:-shortvideo-admin-secret-key-please-override}
+      JWT_USER_SECRET: ${JWT_USER_SECRET:-shortvideo-user-secret-key-please-override}
       TZ: Asia/Shanghai
     ports:
       - "8080:8080"
