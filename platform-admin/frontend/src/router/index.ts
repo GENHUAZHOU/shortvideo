@@ -25,7 +25,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/',
-    redirect: '/user/home'
+    redirect: () => homePath()
   },
   {
     path: '/admin',

@@ -3,7 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { useUserStore } from '@/stores/user'
-import { resolveHomePath } from '@/utils/role'
+import { homePath } from '@/utils/role'
 import type { LoginParams } from '@/types'
 
 const router = useRouter()
@@ -27,10 +27,7 @@ async function submit() {
     try {
       const result = await userStore.login(form)
       const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
-      const homePages = ['/admin/dashboard', '/creator/overview', '/user/home']
-      const target = redirect.startsWith('/') && !homePages.includes(redirect)
-        ? redirect
-        : resolveHomePath(result.userInfo.roles)
+      const target = redirect.startsWith('/') && redirect !== '/' ? redirect : homePath()
       router.push(target)
       ElMessage.success('登录成功')
     } finally {
