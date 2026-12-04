@@ -25,7 +25,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/',
-    redirect: () => homePath(authApi.currentUser()?.roles || [])
+    redirect: '/user/home',
   },
   {
     path: '/admin',
@@ -145,8 +145,14 @@ const router = createRouter({
 /** 路由守卫：未登录跳登录；角色不匹配时回到自己的首页。 */
 router.beforeEach((to) => {
   document.title = `${to.meta.title ? to.meta.title + ' - ' : ''}短视频平台运营中心`
+
   const loggedIn = Boolean(tokenStorage.get())
   const owned = authApi.currentUser()?.roles || []
+  
+  if (to.path.startsWith('/user/home')) {
+    return true
+  }
+
   if (!loggedIn && !to.meta.public) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
