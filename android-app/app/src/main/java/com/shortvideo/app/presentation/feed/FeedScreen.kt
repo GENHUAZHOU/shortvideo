@@ -1,15 +1,23 @@
 package com.shortvideo.app.presentation.feed
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -57,16 +65,40 @@ fun FeedScreen(
                 onRetry = { viewModel.onEvent(FeedEvent.Refresh) },
             )
 
-            else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
-                items(state.videos, key = { it.id }) { video ->
-                    VideoCard(
-                        video = video,
-                        onLike = { viewModel.onEvent(FeedEvent.ToggleLike(it)) },
-                        onComment = { viewModel.onEvent(FeedEvent.OpenComments(it)) },
-                        onFavorite = { viewModel.onEvent(FeedEvent.ToggleFavorite(it)) },
-                        onShare = { viewModel.onEvent(FeedEvent.Share(it)) },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+            else -> {
+                val listState = rememberLazyListState()
+                val shouldLoadMore by remember {
+                    derivedStateOf {
+                        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                        lastVisible >= state.videos.lastIndex - 2
+                    }
+                }
+                LaunchedEffect(shouldLoadMore, state.hasMore) {
+                    if (shouldLoadMore && state.hasMore && !state.isLoadingMore && !state.isLoading) {
+                        viewModel.onEvent(FeedEvent.LoadMore)
+                    }
+                }
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+                    items(state.videos, key = { it.id }) { video ->
+                        VideoCard(
+                            video = video,
+                            onLike = { viewModel.onEvent(FeedEvent.ToggleLike(it)) },
+                            onComment = { viewModel.onEvent(FeedEvent.OpenComments(it)) },
+                            onFavorite = { viewModel.onEvent(FeedEvent.ToggleFavorite(it)) },
+                            onShare = { viewModel.onEvent(FeedEvent.Share(it)) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    if (state.isLoadingMore) {
+                        item {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                    }
                 }
             }
         }

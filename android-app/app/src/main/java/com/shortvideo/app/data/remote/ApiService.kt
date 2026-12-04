@@ -35,11 +35,10 @@ interface ApiService {
 
     @GET("videos/feed")
     suspend fun getFeed(
-        @Query("tab") tab: String,
         @Query("categoryId") categoryId: Long?,
         @Query("page") page: Int,
-        @Query("page_size") pageSize: Int,
-    ): PageDto<VideoDto>
+        @Query("size") size: Int,
+    ): ApiResponse<PageDto<VideoDto>>
 
     @GET("videos/search")
     suspend fun searchVideos(

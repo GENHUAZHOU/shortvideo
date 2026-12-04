@@ -1,7 +1,7 @@
 package com.shortvideo.app.domain.usecase
 
+import com.shortvideo.app.domain.model.FeedPage
 import com.shortvideo.app.domain.model.FeedTab
-import com.shortvideo.app.domain.model.Video
 import com.shortvideo.app.domain.repository.VideoRepository
 import javax.inject.Inject
 
@@ -13,5 +13,5 @@ class GetFeedUseCase @Inject constructor(
         tab: FeedTab,
         page: Int = 1,
         pageSize: Int = 10,
-    ): List<Video> = repository.getFeed(tab, page, pageSize)
+    ): FeedPage = repository.getFeed(tab, page, pageSize)
 }

@@ -18,13 +18,17 @@ data class FeedUiState(
     val tabs: List<FeedTab> = FeedTab.defaults,
     val tab: FeedTab = FeedTab.RECOMMEND,
     val videos: List<Video> = emptyList(),
+    val page: Int = 1,
+    val hasMore: Boolean = true,
     val isLoading: Boolean = false,
+    val isLoadingMore: Boolean = false,
     val error: String? = null,
 ) : UiState<List<Video>>
 
 sealed interface FeedEvent : UiEvent {
     data class SelectTab(val tab: FeedTab) : FeedEvent
     data object Refresh : FeedEvent
+    data object LoadMore : FeedEvent
     data class ToggleLike(val video: Video) : FeedEvent
     data class ToggleFavorite(val video: Video) : FeedEvent
     data class OpenComments(val videoId: String) : FeedEvent
@@ -62,6 +66,7 @@ class FeedViewModel @Inject constructor(
         when (event) {
             is FeedEvent.SelectTab -> loadFeed(event.tab)
             FeedEvent.Refresh -> loadFeed(uiState.value.tab)
+            FeedEvent.LoadMore -> loadMore()
             is FeedEvent.ToggleLike -> toggleLike(event.video)
             is FeedEvent.ToggleFavorite -> toggleFavorite(event.video)
             is FeedEvent.OpenComments -> sendEffect(FeedEffect.OpenComments(event.videoId))
@@ -70,14 +75,45 @@ class FeedViewModel @Inject constructor(
     }
 
     private fun loadFeed(tab: FeedTab) {
-        setState { copy(tab = tab, isLoading = true, error = null) }
+        setState { copy(tab = tab, page = 1, hasMore = true, isLoading = true, error = null) }
         viewModelScope.launch {
-            runCatching { getFeedUseCase(tab) }
-                .onSuccess { list -> setState { copy(videos = list, isLoading = false) } }
+            runCatching { getFeedUseCase(tab, 1) }
+                .onSuccess { page ->
+                    setState {
+                        copy(
+                            videos = page.videos,
+                            page = page.page,
+                            hasMore = page.hasMore,
+                            isLoading = false,
+                        )
+                    }
+                }
                 .onFailure { error ->
                     setState {
                         copy(isLoading = false, error = error.message ?: "视频流加载失败")
                     }
+                }
+        }
+    }
+
+    private fun loadMore() {
+        val state = uiState.value
+        if (state.isLoading || state.isLoadingMore || !state.hasMore) return
+        setState { copy(isLoadingMore = true) }
+        viewModelScope.launch {
+            runCatching { getFeedUseCase(state.tab, state.page + 1) }
+                .onSuccess { page ->
+                    setState {
+                        copy(
+                            videos = videos + page.videos,
+                            page = page.page,
+                            hasMore = page.hasMore,
+                            isLoadingMore = false,
+                        )
+                    }
+                }
+                .onFailure {
+                    setState { copy(isLoadingMore = false) }
                 }
         }
     }

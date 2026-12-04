@@ -8,8 +8,10 @@ import com.shortvideo.app.data.remote.ProgressRequestBody
 import com.shortvideo.app.data.remote.dto.CommentRequestDto
 import com.shortvideo.app.data.remote.dto.FavoriteRequestDto
 import com.shortvideo.app.data.remote.dto.LikeRequestDto
+import com.shortvideo.app.data.remote.dto.PageDto
 import com.shortvideo.app.data.remote.dto.toDomain
 import com.shortvideo.app.domain.model.Comment
+import com.shortvideo.app.domain.model.FeedPage
 import com.shortvideo.app.domain.model.FeedTab
 import com.shortvideo.app.domain.model.PublishDraft
 import com.shortvideo.app.domain.model.User
@@ -51,9 +53,12 @@ class VideoRepositoryImpl @Inject constructor(
     override fun observeCachedFeed(tab: FeedTab): Flow<List<Video>> =
         videoDao.observeFeed(tab.key).map { entities -> entities.map { it.toDomain() } }
 
-    override suspend fun getFeed(tab: FeedTab, page: Int, pageSize: Int): List<Video> =
+    override suspend fun getFeed(tab: FeedTab, page: Int, pageSize: Int): FeedPage =
         withContext(Dispatchers.IO) {
-            val videos = api.getFeed(tab.key, tab.categoryId, page, pageSize).list.map { it.toDomain() }
+            val response = api.getFeed(tab.categoryId, page, pageSize)
+            require(response.code == 0) { response.message }
+            val data = response.data ?: PageDto()
+            val videos = data.list.map { it.toDomain() }
             if (page == 1) {
                 videoDao.clearFeed(tab.key)
             }
@@ -62,7 +67,7 @@ class VideoRepositoryImpl @Inject constructor(
                     video.toEntity(tab.key, (page - 1) * pageSize + index)
                 },
             )
-            videos
+            FeedPage(videos = videos, page = data.page, hasMore = data.hasMore)
         }
 
     override suspend fun getVideoDetail(id: String): Video? = withContext(Dispatchers.IO) {
