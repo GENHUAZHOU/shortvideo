@@ -2,6 +2,10 @@ import { http } from './request'
 import type { Category } from '@/types'
 
 export const categoryApi = {
+  /** 公开的一级分类列表（首页动态 Tab，无需登录）。 */
+  firstLevel() {
+    return http.get<Category[]>('/categories')
+  },
   tree() {
     return http.get<Category[]>('/admin/categories/tree')
   },

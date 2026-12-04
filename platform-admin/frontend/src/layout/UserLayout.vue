@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Collection, Plus, Search, Setting, User, VideoCamera } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
+import { categoryApi } from '@/api/category'
+import type { Category } from '@/types'
 import UserAuthDialog from '@/components/UserAuthDialog.vue'
 
 const route = useRoute()
@@ -12,14 +14,41 @@ const authVisible = ref(false)
 const panelVisible = ref(false)
 
 const keyword = ref(typeof route.query.keyword === 'string' ? route.query.keyword : '')
-const activeTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'recommend')
+const categories = ref<Category[]>([])
 
 watch(() => route.query.keyword, (value) => {
   keyword.value = typeof value === 'string' ? value : ''
 })
-watch(() => route.query.tab, (value) => {
-  activeTab.value = typeof value === 'string' ? value : 'recommend'
+
+/** 默认 Tab：一级分类列表的首项。 */
+const defaultTabKey = computed(() =>
+  categories.value.length > 0 ? `category_${categories.value[0].id}` : ''
+)
+
+/** 当前激活 Tab：优先取 URL 参数，无参数时回退到默认分类。 */
+const activeTab = computed(() => {
+  const value = route.query.tab
+  if (typeof value === 'string' && value) return value
+  return defaultTabKey.value
 })
+
+async function loadCategories() {
+  try {
+    categories.value = await categoryApi.firstLevel()
+  } catch {
+    categories.value = []
+  }
+  ensureDefaultTab()
+}
+
+/** 无明确 tab 参数时，把默认分类写入 URL，保证首页与导航高亮一致。 */
+function ensureDefaultTab() {
+  if ((typeof route.query.tab !== 'string' || !route.query.tab) && defaultTabKey.value) {
+    router.replace({ path: '/user/home', query: { ...route.query, tab: defaultTabKey.value } })
+  }
+}
+
+watch(() => route.query.tab, ensureDefaultTab)
 
 function updateQuery(patch: Record<string, string>) {
   const query: Record<string, string> = {}
@@ -34,7 +63,7 @@ function updateQuery(patch: Record<string, string>) {
 }
 
 function setTab(tab: string) {
-  updateQuery({ tab: tab === 'recommend' ? '' : tab })
+  updateQuery({ tab })
 }
 
 function search() {
@@ -45,7 +74,10 @@ function openAuth() {
   authVisible.value = true
 }
 
-onMounted(() => window.addEventListener('user-auth-required', openAuth))
+onMounted(() => {
+  loadCategories()
+  window.addEventListener('user-auth-required', openAuth)
+})
 onBeforeUnmount(() => window.removeEventListener('user-auth-required', openAuth))
 
 function handleCommand(command: string) {
@@ -74,8 +106,14 @@ function handleCommand(command: string) {
         <span class="brand-text">短视频</span>
       </div>
       <nav class="user-tabs">
-        <button type="button" :class="{ active: activeTab === 'recommend' }" @click="setTab('recommend')">
-          推荐
+        <button
+          v-for="category in categories"
+          :key="category.id"
+          type="button"
+          :class="{ active: activeTab === `category_${category.id}` }"
+          @click="setTab(`category_${category.id}`)"
+        >
+          {{ category.name }}
         </button>
         <button type="button" :class="{ active: activeTab === 'following' }" @click="setTab('following')">
           关注
@@ -184,9 +222,18 @@ function handleCommand(command: string) {
 }
 .user-tabs {
   display: flex;
+  flex: 1;
+  min-width: 0;
   gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.user-tabs::-webkit-scrollbar {
+  display: none;
 }
 .user-tabs button {
+  flex-shrink: 0;
+  white-space: nowrap;
   border: 0;
   background: transparent;
   color: #a1a1ab;

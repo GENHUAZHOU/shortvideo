@@ -26,14 +26,22 @@ const pausedMap = reactive<Record<number, boolean>>({})
 const muted = ref(true)
 const scrollRef = ref<HTMLElement | null>(null)
 
-const activeTab = computed(() => String(route.query.tab || 'recommend'))
+const activeTab = computed(() => String(route.query.tab || ''))
+const categoryId = computed(() => {
+  const prefix = 'category_'
+  if (activeTab.value.startsWith(prefix)) {
+    const id = Number(activeTab.value.slice(prefix.length))
+    return Number.isFinite(id) ? id : undefined
+  }
+  return undefined
+})
 const keyword = computed(() => String(route.query.keyword || ''))
 
 const emptyDescription = computed(() => {
   if (activeTab.value === 'following') {
     return userStore.token ? '还没有关注的创作者作品，去推荐看看' : '登录后即可查看关注的创作者作品'
   }
-  return keyword.value ? '没有找到相关视频' : '暂无推荐视频'
+  return keyword.value ? '没有找到相关视频' : '该分类暂无视频'
 })
 
 const feedVideos = computed(() => {
@@ -103,7 +111,7 @@ function ensureStatus(videoId: number): InteractionStatus {
 async function loadFeed() {
   loading.value = true
   try {
-    videos.value = await videoApi.recommend(undefined, 30)
+    videos.value = await videoApi.recommend(categoryId.value, 30)
   } finally {
     loading.value = false
   }
@@ -263,6 +271,10 @@ async function shareVideo(video: Video) {
     ElMessage.info(`分享链接：${link}`)
   }
 }
+
+watch(categoryId, () => {
+  loadFeed()
+})
 
 watch(feedVideos, async () => {
   await nextTick()
