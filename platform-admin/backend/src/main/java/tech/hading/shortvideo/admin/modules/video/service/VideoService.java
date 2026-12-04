@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import tech.hading.shortvideo.admin.common.BusinessException;
 import tech.hading.shortvideo.admin.common.ErrorCode;
+import tech.hading.shortvideo.admin.common.FeedPage;
 import tech.hading.shortvideo.admin.common.PageResult;
 import tech.hading.shortvideo.admin.infra.storage.MinioService;
 import tech.hading.shortvideo.admin.infra.transcode.TranscodeService;
@@ -22,6 +23,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -117,10 +119,18 @@ public class VideoService extends ServiceImpl<VideoMapper, Video> {
         return result;
     }
 
-    public List<Video> recommend(Long categoryId, int limit) {
-        List<Video> videos = baseMapper.selectRecommend(categoryId, Math.min(limit, 50));
+    public FeedPage<Video> recommend(Long categoryId, int page, int size) {
+        int limit = Math.min(Math.max(size, 1), 50);
+        long current = Math.max(page, 1);
+        long offset = (current - 1) * limit;
+        // 多查一条用于判断是否还有下一页
+        List<Video> videos = baseMapper.selectRecommend(categoryId, offset, limit + 1);
+        boolean hasMore = videos.size() > limit;
+        if (hasMore) {
+            videos = new ArrayList<>(videos.subList(0, limit));
+        }
         videos.forEach(this::fillPlayUrl);
-        return videos;
+        return FeedPage.of(videos, current, hasMore);
     }
 
     /** 视频详情：仅已发布视频对外提供播放地址。 */

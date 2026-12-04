@@ -1,5 +1,6 @@
 package tech.hading.shortvideo.admin.modules.video.controller;
 
+import tech.hading.shortvideo.admin.common.FeedPage;
 import tech.hading.shortvideo.admin.common.PageResult;
 import tech.hading.shortvideo.admin.common.Result;
 import tech.hading.shortvideo.admin.modules.auth.service.AuthService;
@@ -9,8 +10,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.List;
 
 /** 视频接口：创作者上传/发布与平台审核管理共用。 */
 @RestController
@@ -75,15 +74,17 @@ public class VideoController {
 
     @Operation(summary = "推荐流")
     @GetMapping("/api/videos/recommend")
-    public Result<List<Video>> recommend(@RequestParam(required = false) Long categoryId,
-                                         @RequestParam(defaultValue = "20") int limit) {
-        return Result.ok(videoService.recommend(categoryId, limit));
+    public Result<FeedPage<Video>> recommend(@RequestParam(required = false) Long categoryId,
+                                             @RequestParam(defaultValue = "1") int page,
+                                             @RequestParam(defaultValue = "10") int size) {
+        return Result.ok(videoService.recommend(categoryId, page, size));
     }
 
-    @Operation(summary = "推荐流")
+    @Operation(summary = "首页信息流（分页）")
     @GetMapping("/api/videos/feed")
-    public Result<List<Video>> feed(@RequestParam(required = false) Long categoryId,
-                                         @RequestParam(defaultValue = "20") int limit) {
-        return Result.ok(videoService.recommend(categoryId, limit));
+    public Result<FeedPage<Video>> feed(@RequestParam(required = false) Long categoryId,
+                                        @RequestParam(defaultValue = "1") int page,
+                                        @RequestParam(defaultValue = "10") int size) {
+        return Result.ok(videoService.recommend(categoryId, page, size));
     }
 }
