@@ -5,6 +5,7 @@ import okhttp3.RequestBody
 import okio.Buffer
 import okio.BufferedSink
 import okio.ForwardingSink
+import okio.buffer
 
 /** 包装 RequestBody，在 OkHttp 写入字节时回调真实上传进度。 */
 class ProgressRequestBody(
@@ -28,7 +29,8 @@ class ProgressRequestBody(
                 }
             }
         }
-        delegate.writeTo(forwardingSink)
-        forwardingSink.flush()
+        val bufferedSink = forwardingSink.buffer()
+        delegate.writeTo(bufferedSink)
+        bufferedSink.flush()
     }
 }

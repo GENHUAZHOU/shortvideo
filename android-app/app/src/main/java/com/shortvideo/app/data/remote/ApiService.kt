@@ -1,6 +1,7 @@
 package com.shortvideo.app.data.remote
 
 import com.shortvideo.app.data.remote.dto.ApiResponse
+import com.shortvideo.app.data.remote.dto.CategoryDto
 import com.shortvideo.app.data.remote.dto.CommentDto
 import com.shortvideo.app.data.remote.dto.CommentRequestDto
 import com.shortvideo.app.data.remote.dto.FavoriteRequestDto
@@ -28,9 +29,14 @@ import retrofit2.http.Query
  */
 interface ApiService {
 
+    /** 首页动态 Tab：公开的一级分类列表，无需登录。 */
+    @GET("categories")
+    suspend fun getCategories(): ApiResponse<List<CategoryDto>>
+
     @GET("videos/feed")
     suspend fun getFeed(
         @Query("tab") tab: String,
+        @Query("categoryId") categoryId: Long?,
         @Query("page") page: Int,
         @Query("page_size") pageSize: Int,
     ): PageDto<VideoDto>

@@ -33,18 +33,33 @@ class VideoRepositoryImpl @Inject constructor(
     private val videoDao: VideoDao,
 ) : VideoRepository {
 
+    override suspend fun getFeedTabs(): List<FeedTab> = withContext(Dispatchers.IO) {
+        runCatching {
+            val response = api.getCategories()
+            require(response.code == 0) { response.message }
+            val categories = response.data.orEmpty()
+            categories.map { category ->
+                FeedTab(
+                    key = "category_${category.id}",
+                    name = category.name,
+                    categoryId = category.id,
+                )
+            } + listOf(FeedTab.FOLLOWING)
+        }.getOrDefault(FeedTab.defaults)
+    }
+
     override fun observeCachedFeed(tab: FeedTab): Flow<List<Video>> =
-        videoDao.observeFeed(tab.name).map { entities -> entities.map { it.toDomain() } }
+        videoDao.observeFeed(tab.key).map { entities -> entities.map { it.toDomain() } }
 
     override suspend fun getFeed(tab: FeedTab, page: Int, pageSize: Int): List<Video> =
         withContext(Dispatchers.IO) {
-            val videos = api.getFeed(tab.name.lowercase(), page, pageSize).list.map { it.toDomain() }
+            val videos = api.getFeed(tab.key, tab.categoryId, page, pageSize).list.map { it.toDomain() }
             if (page == 1) {
-                videoDao.clearFeed(tab.name)
+                videoDao.clearFeed(tab.key)
             }
             videoDao.upsertAll(
                 videos.mapIndexed { index, video ->
-                    video.toEntity(tab.name, (page - 1) * pageSize + index)
+                    video.toEntity(tab.key, (page - 1) * pageSize + index)
                 },
             )
             videos

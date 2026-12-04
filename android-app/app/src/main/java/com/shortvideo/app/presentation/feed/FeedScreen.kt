@@ -4,20 +4,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shortvideo.app.domain.model.FeedTab
 import com.shortvideo.app.presentation.common.ErrorContent
 import com.shortvideo.app.presentation.common.LoadingContent
 
-/** 首页：推荐 / 关注双 Tab 全屏视频流。 */
+/** 首页：Tab 由服务端一级分类动态下发，支持左右滚动。 */
 @Composable
 fun FeedScreen(
     onOpenComments: (String) -> Unit,
@@ -36,12 +36,15 @@ fun FeedScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = state.tab.ordinal) {
-            listOf(FeedTab.RECOMMEND, FeedTab.FOLLOWING).forEachIndexed { index, tab ->
+        ScrollableTabRow(
+            selectedTabIndex = state.tabs.indexOf(state.tab).coerceAtLeast(0),
+            edgePadding = 8.dp,
+        ) {
+            state.tabs.forEach { tab ->
                 Tab(
                     selected = state.tab == tab,
                     onClick = { viewModel.onEvent(FeedEvent.SelectTab(tab)) },
-                    text = { Text(if (tab == FeedTab.RECOMMEND) "推荐" else "关注") },
+                    text = { Text(tab.name) },
                 )
             }
         }

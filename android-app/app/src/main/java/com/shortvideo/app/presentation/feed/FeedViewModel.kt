@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class FeedUiState(
+    val tabs: List<FeedTab> = FeedTab.defaults,
     val tab: FeedTab = FeedTab.RECOMMEND,
     val videos: List<Video> = emptyList(),
     val isLoading: Boolean = false,
@@ -43,7 +44,18 @@ class FeedViewModel @Inject constructor(
 ) : BaseViewModel<FeedUiState, FeedEvent, FeedEffect>(FeedUiState()) {
 
     init {
-        loadFeed(FeedTab.RECOMMEND)
+        loadTabs()
+    }
+
+    private fun loadTabs() {
+        viewModelScope.launch {
+            val tabs = runCatching { repository.getFeedTabs() }.getOrDefault(FeedTab.defaults)
+            setState { copy(tabs = tabs) }
+            val initial = tabs.firstOrNull { it.categoryId != null }
+                ?: tabs.firstOrNull { it.key == "recommend" }
+                ?: tabs.first()
+            loadFeed(initial)
+        }
     }
 
     override fun onEvent(event: FeedEvent) {

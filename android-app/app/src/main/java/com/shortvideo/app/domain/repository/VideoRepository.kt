@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.Flow
 
 /** 视频相关仓库契约，供 domain 与 presentation 层依赖。 */
 interface VideoRepository {
+    /** 从服务端加载首页 Tab 配置，失败时由调用方回退到默认值。 */
+    suspend fun getFeedTabs(): List<FeedTab>
     suspend fun getFeed(tab: FeedTab, page: Int, pageSize: Int): List<Video>
     fun observeCachedFeed(tab: FeedTab): Flow<List<Video>>
     suspend fun getVideoDetail(id: String): Video?

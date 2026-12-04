@@ -2,9 +2,9 @@ package com.shortvideo.app.presentation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material3.Icon
@@ -66,7 +66,7 @@ private fun ShortVideoBottomBar(
         BottomTab(Screen.Feed.route, "首页", Icons.Filled.Home),
         BottomTab(Screen.Discover.route, "发现", Icons.Filled.Explore),
         BottomTab(Screen.Publish.route, "发布", Icons.Filled.VideoCall),
-        BottomTab(Screen.Message.route, "消息", Icons.Filled.Message),
+        BottomTab(Screen.Message.route, "消息", Icons.AutoMirrored.Filled.Message),
         BottomTab(Screen.Profile.createRoute("me"), "我", Icons.Filled.Person),
     )
 
