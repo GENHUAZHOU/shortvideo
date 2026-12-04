@@ -76,9 +76,10 @@ public class SecurityConfig {
                                 "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html",
                                 "/actuator/health", "/error", "/favicon.ico"
                         ).permitAll()
-                        // 短视频首页浏览无需登录：推荐流、视频详情、评论列表开放读权限
+                        // 短视频首页浏览无需登录：推荐流、视频详情、评论列表、一级分类 Tab 开放读权限
                         .requestMatchers(HttpMethod.GET,
-                                "/api/videos/recommend", "/api/videos/*", "/api/comments").permitAll()
+                                "/api/videos/recommend", "/api/videos/*", "/api/comments",
+                                "/api/categories").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/creator/**").hasAnyRole("CREATOR", "ADMIN")
                         .requestMatchers("/api/user/**").hasRole("USER")

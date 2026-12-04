@@ -24,6 +24,14 @@ public class CategoryService extends ServiceImpl<CategoryMapper, Category> {
         return list(new LambdaQueryWrapper<Category>().orderByAsc(Category::getSort));
     }
 
+    /** 首页动态 Tab 使用的启用一级分类，按 sort 升序。 */
+    public List<Category> listFirstLevel() {
+        return list(new LambdaQueryWrapper<Category>()
+                .and(w -> w.isNull(Category::getParentId).or().eq(Category::getParentId, 0L))
+                .eq(Category::getStatus, 1)
+                .orderByAsc(Category::getSort, Category::getId));
+    }
+
     /** 组装二级分类树。 */
     public List<Category> tree() {
         List<Category> all = listAll();

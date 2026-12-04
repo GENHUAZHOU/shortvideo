@@ -79,4 +79,11 @@ public class VideoController {
                                          @RequestParam(defaultValue = "20") int limit) {
         return Result.ok(videoService.recommend(categoryId, limit));
     }
+
+    @Operation(summary = "推荐流")
+    @GetMapping("/api/videos/feed")
+    public Result<List<Video>> feed(@RequestParam(required = false) Long categoryId,
+                                         @RequestParam(defaultValue = "20") int limit) {
+        return Result.ok(videoService.recommend(categoryId, limit));
+    }
 }
