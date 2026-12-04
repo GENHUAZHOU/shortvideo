@@ -1,6 +1,4 @@
-import { definePageConfig } from '@tarojs/taro'
-
-export default definePageConfig({
+export default {
   navigationBarTitleText: '创作者中心',
   enablePullDownRefresh: false
-})
+}

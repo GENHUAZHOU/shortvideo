@@ -36,7 +36,16 @@ export default defineConfig(async (merge) => {
     },
     defineConstants: {
       // 业务代码可通过 process.env.API_BASE_URL 读取
-      API_BASE_URL: JSON.stringify(process.env.API_BASE_URL || 'https://api.example.com')
+      API_BASE_URL: JSON.stringify(process.env.API_BASE_URL || 'https://api.example.com'),
+      // Taro 运行时特性开关：esbuild 预编译 app.config.ts 时会打包 @tarojs/runtime，
+      // 需显式注入这些全局常量，否则报 ENABLE_INNER_HTML is not defined。
+      ENABLE_INNER_HTML: JSON.stringify(true),
+      ENABLE_ADJACENT_HTML: JSON.stringify(false),
+      ENABLE_SIZE_APIS: JSON.stringify(false),
+      ENABLE_TEMPLATE_CONTENT: JSON.stringify(false),
+      ENABLE_CLONE_NODE: JSON.stringify(false),
+      ENABLE_CONTAINS: JSON.stringify(false),
+      ENABLE_MUTATION_OBSERVER: JSON.stringify(false)
     },
     copy: {
       patterns: [],

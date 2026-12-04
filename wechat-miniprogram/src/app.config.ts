@@ -1,7 +1,5 @@
-import { defineAppConfig } from '@tarojs/taro'
-
 // 全局配置：页面注册、窗口表现、tabBar 与隐私接口声明
-export default defineAppConfig({
+export default {
   pages: [
     'pages/index/index',
     'pages/discover/index',
@@ -34,7 +32,7 @@ export default defineAppConfig({
     ]
   },
   permission: {
-    scope.userLocation: {
+    'scope.userLocation': {
       desc: '用于展示同城视频与附近的人'
     }
   },
@@ -45,4 +43,4 @@ export default defineAppConfig({
     uploadFile: 60000,
     downloadFile: 60000
   }
-})
+}

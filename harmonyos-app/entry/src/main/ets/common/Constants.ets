@@ -9,6 +9,7 @@ export class Constants {
   static readonly SPLASH_DELAY_MS: number = 1500;
   static readonly REQUEST_TIMEOUT_MS: number = 15000;
 
+  static readonly PATH_CATEGORIES: string = '/api/categories';
   static readonly PATH_RECOMMEND: string = '/feed/recommend';
   static readonly PATH_FOLLOWING: string = '/feed/following';
   static readonly PATH_VIDEO_DETAIL: string = '/video/detail';

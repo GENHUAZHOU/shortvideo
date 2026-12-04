@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Taro, { useShareAppMessage, useShareTimeline } from '@tarojs/taro'
-import { Swiper, SwiperItem, Text, View } from '@tarojs/components'
+import { ScrollView, Swiper, SwiperItem, Text, View } from '@tarojs/components'
 import CommentSheet from '../../components/CommentSheet'
 import EmptyState from '../../components/EmptyState'
 import VideoCard from '../../components/VideoCard'
@@ -12,9 +12,9 @@ import { navigateTo, requireLogin } from '../../utils/auth'
 import type { VideoItem } from '../../types/api'
 import './index.scss'
 
-/** 首页：推荐 / 关注双 Tab 沉浸式视频流 */
+/** 首页：Tab 由服务端一级分类动态下发，支持左右滚动的沉浸式视频流 */
 export default function IndexPage() {
-  const { list, tab, currentIndex, loading, setTab, setCurrentIndex, loadFeed, patchVideo } =
+  const { tabs, list, tab, currentIndex, loading, loadTabs, setTab, setCurrentIndex, loadFeed, patchVideo } =
     useFeedStore()
   const [commentVideo, setCommentVideo] = useState<VideoItem | null>(null)
   const current = list[currentIndex]
@@ -33,7 +33,7 @@ export default function IndexPage() {
   useShareTimeline(() => share.onShareTimeline())
 
   useEffect(() => {
-    loadFeed(true)
+    loadTabs().then(() => loadFeed(true))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleLike = async (video: VideoItem, like: boolean) => {
@@ -87,22 +87,17 @@ export default function IndexPage() {
 
   return (
     <View className="feed-page">
-      <View className="feed-tabs">
-        {(
-          [
-            ['following', '关注'],
-            ['recommend', '推荐']
-          ] as const
-        ).map(([key, label]) => (
+      <ScrollView className="feed-tabs" scrollX enableFlex showsHorizontalScrollIndicator={false}>
+        {tabs.map((item) => (
           <Text
-            key={key}
-            className={`feed-tab ${tab === key ? 'is-active' : ''}`}
-            onClick={() => setTab(key)}
+            key={item.key}
+            className={`feed-tab ${tab === item.key ? 'is-active' : ''}`}
+            onClick={() => setTab(item.key)}
           >
-            {label}
+            {item.name}
           </Text>
         ))}
-      </View>
+      </ScrollView>
 
       {list.length === 0 && !loading ? (
         <EmptyState

@@ -1,11 +1,11 @@
 import router from '@ohos.router';
 import { Video } from '../models/Video';
-import { FeedTabType } from '../common/Constants';
+import { FeedTab } from '../models/FeedTab';
 import { FeedViewModel } from '../viewmodels/FeedViewModel';
 import { VideoCard } from '../components/VideoCard';
 import { LoadingState, LoadState } from '../components/LoadingState';
 
-// 首页：关注 / 推荐 双信息流
+// 首页：Tab 由服务端一级分类动态下发，支持左右滚动
 @Entry
 @Component
 struct Index {
@@ -13,7 +13,7 @@ struct Index {
   @State refreshing: boolean = false;
 
   aboutToAppear(): void {
-    this.vm.loadFeed(FeedTabType.RECOMMEND, true);
+    this.vm.loadTabs();
   }
 
   @Builder
@@ -129,16 +129,14 @@ struct Index {
       .backgroundColor('#FFFFFFFF')
 
       Tabs({ barPosition: BarPosition.Start }) {
-        TabContent() {
-          this.FeedList(FeedTabType.FOLLOW)
-        }
-        .tabBar('关注')
-
-        TabContent() {
-          this.FeedList(FeedTabType.RECOMMEND)
-        }
-        .tabBar('推荐')
+        ForEach(this.vm.tabs, (tabItem: FeedTab, index: number) => {
+          TabContent() {
+            this.FeedList(index)
+          }
+          .tabBar(tabItem.name)
+        }, (tabItem: FeedTab) => tabItem.key)
       }
+      .barMode(BarMode.Scrollable)
       .layoutWeight(1)
       .width('100%')
       .onChange((index: number) => {

@@ -1,7 +1,5 @@
-import { definePageConfig } from '@tarojs/taro'
-
-export default definePageConfig({
+export default {
   navigationBarTitleText: '短视频',
   disableScroll: true,
   enablePullDownRefresh: false
-})
+}

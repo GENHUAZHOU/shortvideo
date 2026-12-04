@@ -1,16 +1,24 @@
 import Taro from '@tarojs/taro'
 import { create } from 'zustand'
-import { getFeed, type FeedTab } from '../api/video'
+import {
+  DEFAULT_FEED_TABS,
+  getFeed,
+  getFeedTabs,
+  type FeedTab,
+  type FeedTabOption
+} from '../api/video'
 import { FEED_PAGE_SIZE } from '../utils/constants'
 import type { VideoItem } from '../types/api'
 
 interface FeedState {
+  tabs: FeedTabOption[]
   tab: FeedTab
   list: VideoItem[]
   cursor: string
   hasMore: boolean
   loading: boolean
   currentIndex: number
+  loadTabs: () => Promise<void>
   setTab: (tab: FeedTab) => void
   setCurrentIndex: (index: number) => void
   loadFeed: (reset?: boolean) => Promise<void>
@@ -20,12 +28,24 @@ interface FeedState {
 }
 
 export const useFeedStore = create<FeedState>((set, get) => ({
+  tabs: DEFAULT_FEED_TABS,
   tab: 'recommend',
   list: [],
   cursor: '',
   hasMore: true,
   loading: false,
   currentIndex: 0,
+
+  /** 从服务端加载首页 Tab，并默认选中第一个分类（通常为「推荐」） */
+  loadTabs: async () => {
+    const tabs = await getFeedTabs()
+    const defaultTab =
+      tabs.find((item) => item.categoryId !== undefined)?.key ??
+      tabs.find((item) => item.key === 'recommend')?.key ??
+      tabs[0]?.key ??
+      'recommend'
+    set({ tabs, tab: defaultTab })
+  },
 
   setTab: (tab) => {
     if (get().tab === tab) return
@@ -40,7 +60,8 @@ export const useFeedStore = create<FeedState>((set, get) => ({
     if (state.loading || (!reset && !state.hasMore)) return
     set({ loading: true })
     try {
-      const result = await getFeed(state.tab, reset ? '' : state.cursor, FEED_PAGE_SIZE)
+      const categoryId = state.tabs.find((item) => item.key === state.tab)?.categoryId
+      const result = await getFeed(state.tab, reset ? '' : state.cursor, FEED_PAGE_SIZE, categoryId)
       const list = reset ? result.list : [...state.list, ...result.list]
       set({
         list,
@@ -60,5 +81,13 @@ export const useFeedStore = create<FeedState>((set, get) => ({
 
   prependVideo: (video) => set({ list: [video, ...get().list] }),
 
-  reset: () => set({ list: [], cursor: '', hasMore: true, currentIndex: 0, tab: 'recommend' })
+  reset: () =>
+    set({
+      list: [],
+      cursor: '',
+      hasMore: true,
+      currentIndex: 0,
+      tabs: DEFAULT_FEED_TABS,
+      tab: 'recommend'
+    })
 }))

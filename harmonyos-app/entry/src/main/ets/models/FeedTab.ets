@@ -4,6 +4,7 @@ export interface FeedTab {
   name: string;
   key: string;
   icon: string;
+  categoryId?: number;
 }
 
 // 首页双流：关注 / 推荐

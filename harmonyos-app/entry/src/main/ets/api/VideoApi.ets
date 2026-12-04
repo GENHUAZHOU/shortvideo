@@ -3,15 +3,25 @@ import { Constants } from '../common/Constants';
 import { Result, PageResult } from '../common/Result';
 import { Video, PublishParams } from '../models/Video';
 import { Comment } from '../models/Comment';
+import { Category } from '../models/Category';
 
 // 视频相关接口
 class VideoApi {
-  // 推荐流
-  getRecommendFeed(cursor: string = ''): Promise<Result<PageResult<Video>>> {
-    return http.get<PageResult<Video>>(Constants.PATH_RECOMMEND, {
+  // 首页动态 Tab：公开的一级分类列表，无需登录
+  getCategories(): Promise<Result<Category[]>> {
+    return http.get<Category[]>(Constants.PATH_CATEGORIES);
+  }
+
+  // 推荐流 / 分类流
+  getRecommendFeed(cursor: string = '', categoryId?: number): Promise<Result<PageResult<Video>>> {
+    const params: Record<string, Object> = {
       'cursor': cursor,
       'size': Constants.PAGE_SIZE
-    });
+    };
+    if (categoryId !== undefined) {
+      params['categoryId'] = categoryId;
+    }
+    return http.get<PageResult<Video>>(Constants.PATH_RECOMMEND, params);
   }
 
   // 关注流

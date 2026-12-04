@@ -6,7 +6,7 @@ const config: UserConfigExport = {
     NODE_ENV: '"production"'
   },
   defineConstants: {
-    IS_PROD: true
+    IS_PROD: JSON.stringify(true)
   },
   mini: {
     enableSourceMap: false,

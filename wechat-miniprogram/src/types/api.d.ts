@@ -12,6 +12,16 @@ export interface PageResult<T> {
   hasMore: boolean
 }
 
+/** 一级分类（首页动态 Tab 数据源） */
+export interface CategoryItem {
+  id: number
+  name: string
+  icon?: string
+  sort?: number
+  parentId?: number
+  status?: number
+}
+
 export interface UserProfile {
   id: string
   nickname: string

@@ -2,13 +2,49 @@ import Taro from '@tarojs/taro'
 import { http } from './request'
 import { API_BASE_URL } from '../utils/constants'
 import { getToken } from '../utils/auth'
-import type { PageResult, VideoItem } from '../types/api'
+import type { CategoryItem, PageResult, VideoItem } from '../types/api'
 
-export type FeedTab = 'recommend' | 'following'
+/** Tab 唯一标识：'following' 为关注流，'category_<id>' 为服务端分类。 */
+export type FeedTab = string
 
-/** 推荐 / 关注视频流分页 */
-export function getFeed(tab: FeedTab, cursor = '', limit = 10) {
-  return http.get<PageResult<VideoItem>>('/api/videos/feed', { tab, cursor, limit })
+export interface FeedTabOption {
+  key: FeedTab
+  name: string
+  categoryId?: number
+}
+
+/** 兜底 Tab（接口不可用时展示） */
+export const DEFAULT_FEED_TABS: FeedTabOption[] = [
+  { key: 'following', name: '关注' },
+  { key: 'recommend', name: '推荐' }
+]
+
+/** 首页动态 Tab：公开的一级分类列表，无需登录 */
+export async function getFeedTabs(): Promise<FeedTabOption[]> {
+  try {
+    const categories = await http.get<CategoryItem[]>('/api/categories')
+    return [
+      DEFAULT_FEED_TABS[0],
+      ...categories.map((item) => ({
+        key: `category_${item.id}`,
+        name: item.name,
+        categoryId: item.id
+      }))
+    ]
+  } catch (error) {
+    console.error('[video] 加载分类 Tab 失败，使用默认配置', error)
+    return DEFAULT_FEED_TABS
+  }
+}
+
+/** 推荐 / 关注 / 分类视频流分页 */
+export function getFeed(tab: FeedTab, cursor = '', limit = 10, categoryId?: number) {
+  return http.get<PageResult<VideoItem>>('/api/videos/feed', {
+    tab,
+    categoryId,
+    cursor,
+    limit
+  })
 }
 
 /** 视频详情 */

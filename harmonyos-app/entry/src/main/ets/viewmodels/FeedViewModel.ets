@@ -1,13 +1,16 @@
 import { Video } from '../models/Video';
 import { Comment } from '../models/Comment';
+import { Category } from '../models/Category';
+import { FeedTab, FEED_TABS } from '../models/FeedTab';
 import { FeedTabType } from '../common/Constants';
 import { Result, PageResult } from '../common/Result';
 import videoApi from '../api/VideoApi';
 import StorageUtil from '../utils/StorageUtil';
 
-// 推荐/关注流 ViewModel：@Observed + @Track 驱动 UI 刷新
+// 首页信息流 ViewModel：@Observed + @Track 驱动 UI 刷新
 @Observed
 export class FeedViewModel {
+  @Track tabs: FeedTab[] = FEED_TABS;
   @Track videos: Video[] = [];
   @Track comments: Comment[] = [];
   @Track isLoading: boolean = false;
@@ -16,6 +19,28 @@ export class FeedViewModel {
   @Track errorMsg: string = '';
   @Track currentTab: number = FeedTabType.RECOMMEND;
   private cursor: string = '';
+
+  // 加载首页动态 Tab（关注固定 + 服务端一级分类），并默认选中第一个分类
+  async loadTabs(): Promise<void> {
+    const result: Result<Category[]> = await videoApi.getCategories();
+    const categories: Category[] = result.isSuccess() && result.data ? result.data : [];
+    const tabs: FeedTab[] = [FEED_TABS[0]];
+    for (const item of categories) {
+      tabs.push({
+        id: item.id,
+        name: item.name,
+        key: `category_${item.id}`,
+        icon: item.icon ?? '',
+        categoryId: item.id
+      });
+    }
+    this.tabs = tabs;
+    let initialIndex: number = tabs.findIndex((item: FeedTab) => item.categoryId !== undefined);
+    if (initialIndex < 0) {
+      initialIndex = tabs.findIndex((item: FeedTab) => item.key === 'recommend');
+    }
+    await this.loadFeed(initialIndex >= 0 ? initialIndex : 0, true);
+  }
 
   // 首次加载或下拉刷新
   async loadFeed(tab: number, refresh: boolean = false): Promise<void> {
@@ -29,9 +54,10 @@ export class FeedViewModel {
     if (refresh) {
       this.cursor = '';
     }
-    const result: Result<PageResult<Video>> = tab === FeedTabType.FOLLOW
-      ? await videoApi.getFollowingFeed(this.cursor)
-      : await videoApi.getRecommendFeed(this.cursor);
+    const tabItem: FeedTab | undefined = this.tabs[tab];
+    const result: Result<PageResult<Video>> = tabItem?.categoryId !== undefined
+      ? await videoApi.getRecommendFeed(this.cursor, tabItem.categoryId)
+      : await videoApi.getFollowingFeed(this.cursor);
     if (result.isSuccess() && result.data) {
       const page: PageResult<Video> = result.data;
       this.videos = refresh ? page.list.slice() : this.videos.concat(page.list);
