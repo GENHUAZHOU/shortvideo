@@ -144,22 +144,45 @@ const router = createRouter({
 
 /** 路由守卫：未登录跳登录；角色不匹配时回到自己的首页。 */
 router.beforeEach((to) => {
-  document.title = `${to.meta.title ? to.meta.title + ' - ' : ''}短视频平台运营中心`
+  document.title = `${to.meta.title ? to.meta.title + ' - ' : ''}短视频`
 
   const loggedIn = Boolean(tokenStorage.get())
   const owned = authApi.currentUser()?.roles || []
   
   if (to.path.startsWith('/user/home')) {
+    if (loggedIn && !owned.includes('USER')) {
+      //已登录但是不是普通用户清空当前登录用户信息
+      authApi.logout()
+    }
+    return true
+  }
+
+  if (to.path.startsWith('/admin/dashboard')) {
+    if (loggedIn && !owned.includes('ADMIN')) {
+      //已登录但是不是管理员清空当前登录用户信息
+      authApi.logout()
+    }
+    return true
+  }
+
+  if (to.path.startsWith('/creator/overview')) {
+    if (loggedIn && !owned.includes('CREATOR')) {
+      //已登录但是不是创作者清空当前登录用户信息
+      authApi.logout()
+    }
     return true
   }
 
   if (!loggedIn && !to.meta.public) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
+
   if (loggedIn && to.path === '/login') {
+    //已登录但是进入登录页面清空当前登录用户
+    authApi.logout()
     return homePath(owned)
   }
-  if (loggedIn && to.path.startsWith('/user') && (owned.includes('ADMIN') || owned.includes('CREATOR'))) {
+  if (loggedIn && (owned.includes('ADMIN') || owned.includes('CREATOR'))) {
     return homePath(owned)
   }
   const allow = to.meta.roles
