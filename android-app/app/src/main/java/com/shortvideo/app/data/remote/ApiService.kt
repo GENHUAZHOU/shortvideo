@@ -10,6 +10,7 @@ import com.shortvideo.app.data.remote.dto.LikeRequestDto
 import com.shortvideo.app.data.remote.dto.LoginRequestDto
 import com.shortvideo.app.data.remote.dto.LoginResponseDto
 import com.shortvideo.app.data.remote.dto.PageDto
+import com.shortvideo.app.data.remote.dto.RefreshTokenRequestDto
 import com.shortvideo.app.data.remote.dto.RegisterRequestDto
 import com.shortvideo.app.data.remote.dto.UserDto
 import com.shortvideo.app.data.remote.dto.VideoDto
@@ -17,6 +18,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -74,20 +76,26 @@ interface ApiService {
     ): CommentDto
 
     @Multipart
-    @POST("api/creator/videos/upload")
+    @POST("creator/videos/upload")
     suspend fun uploadVideo(
         @Part file: MultipartBody.Part,
         @Part("title") title: RequestBody,
         @Part("description") description: RequestBody?,
     ): ApiResponse<Long>
 
-    @PUT("api/creator/videos/{id}/publish")
+    @PUT("creator/videos/{id}/publish")
     suspend fun publishVideo(@Path("id") videoId: Long): ApiResponse<Unit>
 
-    @POST("api/auth/login")
+    @POST("auth/user/login")
     suspend fun login(@Body request: LoginRequestDto): ApiResponse<LoginResponseDto>
 
-    @POST("api/auth/register")
+    @POST("auth/refresh")
+    suspend fun refreshToken(
+        @Header("Authorization") authorization: String? = null,
+        @Body request: RefreshTokenRequestDto? = null,
+    ): ApiResponse<LoginResponseDto>
+
+    @POST("auth/user/register")
     suspend fun register(@Body request: RegisterRequestDto): ApiResponse<UserDto>
 
     @GET("users/{id}")

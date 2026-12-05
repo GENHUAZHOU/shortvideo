@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- 生产环境禁止明文流量；本地联调时可按需为测试域名放开 -->
-    <base-config cleartextTrafficPermitted="false" />
+    <!-- 开发/测试环境允许 HTTP 明文音视频与 API 流量；上线时可切换为 false 限制明文 -->
+    <base-config cleartextTrafficPermitted="true" />
 
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">127.0.0.1</domain>

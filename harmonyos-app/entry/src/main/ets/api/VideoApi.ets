@@ -1,7 +1,7 @@
 import http from './HttpClient';
 import { Constants } from '../common/Constants';
-import { Result, PageResult } from '../common/Result';
-import { Video, PublishParams } from '../models/Video';
+import { Result, PageResult, FeedPage } from '../common/Result';
+import { Video, VideoDto, mapVideoDto, PublishParams } from '../models/Video';
 import { Comment } from '../models/Comment';
 import { Category } from '../models/Category';
 
@@ -12,24 +12,32 @@ class VideoApi {
     return http.get<Category[]>(Constants.PATH_CATEGORIES);
   }
 
-  // 推荐流 / 分类流
-  getRecommendFeed(cursor: string = '', categoryId?: number): Promise<Result<PageResult<Video>>> {
+  // 推荐流 / 分类流（page 从 1 开始）
+  getRecommendFeed(page: number = 1, categoryId?: number): Promise<Result<FeedPage<Video>>> {
     const params: Record<string, Object> = {
-      'cursor': cursor,
+      'page': page,
       'size': Constants.PAGE_SIZE
     };
     if (categoryId !== undefined) {
       params['categoryId'] = categoryId;
     }
-    return http.get<PageResult<Video>>(Constants.PATH_RECOMMEND, params);
+    return this.fetchFeed(Constants.PATH_RECOMMEND, params);
   }
 
-  // 关注流
-  getFollowingFeed(cursor: string = ''): Promise<Result<PageResult<Video>>> {
-    return http.get<PageResult<Video>>(Constants.PATH_FOLLOWING, {
-      'cursor': cursor,
-      'size': Constants.PAGE_SIZE
-    });
+  // 关注流（后端暂无独立关注流，暂回退到推荐流）
+  getFollowingFeed(page: number = 1): Promise<Result<FeedPage<Video>>> {
+    return this.getRecommendFeed(page);
+  }
+
+  // 拉取信息流并将后端 Video 实体映射为前端模型
+  private async fetchFeed(url: string, params: Record<string, Object>): Promise<Result<FeedPage<Video>>> {
+    const result = await http.get<FeedPage<VideoDto>>(url, params);
+    if (result.isSuccess() && result.data) {
+      const data = result.data;
+      const videos = data.list.map((item: VideoDto) => mapVideoDto(item));
+      return Result.ok(new FeedPage<Video>(videos, data.page, data.hasMore));
+    }
+    return Result.fail<FeedPage<Video>>(result.code, result.message);
   }
 
   // 视频详情

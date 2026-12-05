@@ -1,5 +1,5 @@
 import service, { http } from './request'
-import type { PageResult, Video } from '@/types'
+import type { FeedPage, PageResult, Video } from '@/types'
 
 export interface VideoQuery {
   current?: number
@@ -21,8 +21,8 @@ export const videoApi = {
     return http.get<Video>(`/videos/${id}`)
   },
 
-  recommend(categoryId?: number, limit = 20) {
-    return http.get<Video[]>('/videos/recommend', { categoryId, limit })
+  recommend(categoryId?: number, page = 1, size = 20) {
+    return http.get<FeedPage<Video>>('/videos/recommend', { categoryId, page, size })
   },
 
   publish(id: number) {

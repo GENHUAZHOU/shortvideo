@@ -14,7 +14,7 @@ interface FeedState {
   tabs: FeedTabOption[]
   tab: FeedTab
   list: VideoItem[]
-  cursor: string
+  page: number
   hasMore: boolean
   loading: boolean
   currentIndex: number
@@ -31,7 +31,7 @@ export const useFeedStore = create<FeedState>((set, get) => ({
   tabs: DEFAULT_FEED_TABS,
   tab: 'recommend',
   list: [],
-  cursor: '',
+  page: 1,
   hasMore: true,
   loading: false,
   currentIndex: 0,
@@ -49,7 +49,7 @@ export const useFeedStore = create<FeedState>((set, get) => ({
 
   setTab: (tab) => {
     if (get().tab === tab) return
-    set({ tab, list: [], cursor: '', hasMore: true, currentIndex: 0 })
+    set({ tab, list: [], page: 1, hasMore: true, currentIndex: 0 })
     get().loadFeed(true)
   },
 
@@ -61,11 +61,12 @@ export const useFeedStore = create<FeedState>((set, get) => ({
     set({ loading: true })
     try {
       const categoryId = state.tabs.find((item) => item.key === state.tab)?.categoryId
-      const result = await getFeed(state.tab, reset ? '' : state.cursor, FEED_PAGE_SIZE, categoryId)
+      const nextPage = reset ? 1 : state.page + 1
+      const result = await getFeed(categoryId, nextPage, FEED_PAGE_SIZE)
       const list = reset ? result.list : [...state.list, ...result.list]
       set({
         list,
-        cursor: result.cursor,
+        page: result.page,
         hasMore: result.hasMore,
         loading: false
       })
@@ -84,7 +85,7 @@ export const useFeedStore = create<FeedState>((set, get) => ({
   reset: () =>
     set({
       list: [],
-      cursor: '',
+      page: 1,
       hasMore: true,
       currentIndex: 0,
       tabs: DEFAULT_FEED_TABS,

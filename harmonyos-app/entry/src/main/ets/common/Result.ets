@@ -41,3 +41,20 @@ export class PageResult<T> {
     return new PageResult<T>([], '', false);
   }
 }
+
+// 信息流分页返回包装（对应后端 FeedPage）
+export class FeedPage<T> {
+  list: T[];
+  page: number;
+  hasMore: boolean;
+
+  constructor(list: T[], page: number, hasMore: boolean) {
+    this.list = list;
+    this.page = page;
+    this.hasMore = hasMore;
+  }
+
+  static empty<T>(): FeedPage<T> {
+    return new FeedPage<T>([], 1, false);
+  }
+}

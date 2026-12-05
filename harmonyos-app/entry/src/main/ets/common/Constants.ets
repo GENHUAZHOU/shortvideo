@@ -1,6 +1,6 @@
 // 全局常量：后端地址、存储键、分页大小等
 export class Constants {
-  static readonly BASE_URL: string = 'https://api.example.com/v1';
+  static readonly BASE_URL: string = 'https://api.example.com';
   static readonly PREFS_NAME: string = 'short_video_prefs';
   static readonly DB_NAME: string = 'short_video.db';
   static readonly TOKEN_KEY: string = 'auth_token';
@@ -10,7 +10,7 @@ export class Constants {
   static readonly REQUEST_TIMEOUT_MS: number = 15000;
 
   static readonly PATH_CATEGORIES: string = '/api/categories';
-  static readonly PATH_RECOMMEND: string = '/feed/recommend';
+  static readonly PATH_RECOMMEND: string = '/api/videos/feed';
   static readonly PATH_FOLLOWING: string = '/feed/following';
   static readonly PATH_VIDEO_DETAIL: string = '/video/detail';
   static readonly PATH_COMMENTS: string = '/video/comments';

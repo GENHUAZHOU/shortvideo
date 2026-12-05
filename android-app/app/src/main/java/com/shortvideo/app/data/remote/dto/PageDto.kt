@@ -16,10 +16,14 @@ data class ApiResponse<T>(
     val code: Int = 0,
     val message: String = "",
     val data: T? = null,
+    val timestamp: Long? = null,
 )
 
 @Serializable
 data class LoginRequestDto(val username: String, val password: String)
+
+@Serializable
+data class RefreshTokenRequestDto(val refreshToken: String = "")
 
 @Serializable
 data class RegisterRequestDto(

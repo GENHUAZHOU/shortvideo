@@ -18,7 +18,10 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const videos = ref<Video[]>([])
+const page = ref(1)
+const hasMore = ref(true)
 const loading = ref(false)
+const loadingMore = ref(false)
 const followingUsers = ref<FollowUser[]>([])
 const followingIds = ref<Set<number>>(new Set())
 const statusMap = reactive<Record<number, InteractionStatus>>({})
@@ -110,10 +113,36 @@ function ensureStatus(videoId: number): InteractionStatus {
 
 async function loadFeed() {
   loading.value = true
+  page.value = 1
+  hasMore.value = true
   try {
-    videos.value = await videoApi.recommend(categoryId.value, 30)
+    const result = await videoApi.recommend(categoryId.value, 1, 30)
+    videos.value = result.list
+    page.value = result.page
+    hasMore.value = result.hasMore
   } finally {
     loading.value = false
+  }
+}
+
+async function loadMore() {
+  if (loading.value || loadingMore.value || !hasMore.value) return
+  loadingMore.value = true
+  try {
+    const result = await videoApi.recommend(categoryId.value, page.value + 1, 30)
+    videos.value = videos.value.concat(result.list)
+    page.value = result.page
+    hasMore.value = result.hasMore
+  } finally {
+    loadingMore.value = false
+  }
+}
+
+function onScroll() {
+  const container = scrollRef.value
+  if (!container) return
+  if (container.scrollTop + container.clientHeight >= container.scrollHeight - 200) {
+    loadMore()
   }
 }
 
@@ -310,7 +339,7 @@ onBeforeUnmount(() => {
       </el-empty>
     </div>
 
-    <div v-else ref="scrollRef" class="feed-scroll">
+    <div v-else ref="scrollRef" class="feed-scroll" @scroll="onScroll">
       <section v-for="video in feedVideos" :key="video.id" class="video-stage">
         <div
           class="stage-bg"
@@ -405,6 +434,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </section>
+      <div v-if="loadingMore" class="feed-loading">加载中...</div>
     </div>
 
     <el-drawer
@@ -453,6 +483,18 @@ onBeforeUnmount(() => {
 }
 .feed-scroll::-webkit-scrollbar {
   display: none;
+}
+.feed-loading {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 6px 16px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 12px;
 }
 .video-stage {
   position: relative;

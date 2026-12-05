@@ -3,7 +3,7 @@ import { Comment } from '../models/Comment';
 import { Category } from '../models/Category';
 import { FeedTab, FEED_TABS } from '../models/FeedTab';
 import { FeedTabType } from '../common/Constants';
-import { Result, PageResult } from '../common/Result';
+import { Result, FeedPage } from '../common/Result';
 import videoApi from '../api/VideoApi';
 import StorageUtil from '../utils/StorageUtil';
 
@@ -18,7 +18,7 @@ export class FeedViewModel {
   @Track hasMore: boolean = true;
   @Track errorMsg: string = '';
   @Track currentTab: number = FeedTabType.RECOMMEND;
-  private cursor: string = '';
+  private page: number = 1;
 
   // 加载首页动态 Tab（关注固定 + 服务端一级分类），并默认选中第一个分类
   async loadTabs(): Promise<void> {
@@ -52,17 +52,16 @@ export class FeedViewModel {
     this.isRefreshing = refresh;
     this.errorMsg = '';
     if (refresh) {
-      this.cursor = '';
+      this.page = 1;
     }
     const tabItem: FeedTab | undefined = this.tabs[tab];
-    const result: Result<PageResult<Video>> = tabItem?.categoryId !== undefined
-      ? await videoApi.getRecommendFeed(this.cursor, tabItem.categoryId)
-      : await videoApi.getFollowingFeed(this.cursor);
+    const nextPage: number = refresh ? 1 : this.page + 1;
+    const result: Result<FeedPage<Video>> = await videoApi.getRecommendFeed(nextPage, tabItem?.categoryId);
     if (result.isSuccess() && result.data) {
-      const page: PageResult<Video> = result.data;
-      this.videos = refresh ? page.list.slice() : this.videos.concat(page.list);
-      this.cursor = page.cursor;
-      this.hasMore = page.hasMore;
+      const feedPage: FeedPage<Video> = result.data;
+      this.videos = refresh ? feedPage.list.slice() : this.videos.concat(feedPage.list);
+      this.page = feedPage.page;
+      this.hasMore = feedPage.hasMore;
       this.cacheFirstPage(this.videos);
     } else {
       this.errorMsg = result.message;

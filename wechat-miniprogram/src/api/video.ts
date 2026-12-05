@@ -2,7 +2,7 @@ import Taro from '@tarojs/taro'
 import { http } from './request'
 import { API_BASE_URL } from '../utils/constants'
 import { getToken } from '../utils/auth'
-import type { CategoryItem, PageResult, VideoItem } from '../types/api'
+import type { CategoryItem, FeedPage, PageResult, UserProfile, VideoDto, VideoItem } from '../types/api'
 
 /** Tab 唯一标识：'following' 为关注流，'category_<id>' 为服务端分类。 */
 export type FeedTab = string
@@ -37,19 +37,55 @@ export async function getFeedTabs(): Promise<FeedTabOption[]> {
   }
 }
 
-/** 推荐 / 关注 / 分类视频流分页 */
-export function getFeed(tab: FeedTab, cursor = '', limit = 10, categoryId?: number) {
-  return http.get<PageResult<VideoItem>>('/api/videos/feed', {
-    tab,
-    categoryId,
-    cursor,
-    limit
-  })
+/** 后端 Video 实体 -> 前端 VideoItem 视图模型 */
+export function mapVideoDto(dto: VideoDto): VideoItem {
+  const author: UserProfile = {
+    id: String(dto.creatorId ?? dto.id),
+    nickname: dto.creatorName || '未知用户',
+    avatar: dto.creatorAvatar || '',
+    signature: '',
+    gender: 0,
+    district: '',
+    followers: 0,
+    followings: 0,
+    likes: 0,
+    works: 0,
+    followed: false
+  }
+  return {
+    id: String(dto.id),
+    title: dto.title,
+    description: dto.description || '',
+    cover: dto.coverUrl || '',
+    playUrl: dto.playUrl || '',
+    tags: [],
+    author,
+    likeCount: dto.likeCount || 0,
+    commentCount: dto.commentCount || 0,
+    collectCount: dto.favoriteCount || 0,
+    shareCount: dto.shareCount || 0,
+    duration: dto.duration || 0,
+    location: '',
+    createdAt: dto.createdAt || '',
+    liked: false,
+    collected: false
+  }
+}
+
+/** 推荐 / 关注 / 分类视频流分页（page 从 1 开始） */
+export async function getFeed(categoryId?: number, page = 1, size = 10): Promise<FeedPage<VideoItem>> {
+  const result = await http.get<FeedPage<VideoDto>>('/api/videos/feed', { categoryId, page, size })
+  return {
+    list: result.list.map(mapVideoDto),
+    page: result.page,
+    hasMore: result.hasMore
+  }
 }
 
 /** 视频详情 */
-export function getVideoDetail(id: string) {
-  return http.get<VideoItem>(`/api/videos/${id}`)
+export async function getVideoDetail(id: string): Promise<VideoItem> {
+  const dto = await http.get<VideoDto>(`/api/videos/${id}`)
+  return mapVideoDto(dto)
 }
 
 /** 搜索视频 */

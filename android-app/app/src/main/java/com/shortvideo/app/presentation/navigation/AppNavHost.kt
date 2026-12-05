@@ -78,6 +78,11 @@ fun AppNavHost(
                 userId = userId,
                 onOpenCreatorCenter = { navController.navigate(Screen.CreatorCenter.route) },
                 onOpenLogin = { navController.navigate(Screen.Login.route) },
+                onLoggedOut = {
+                    navController.navigate(Screen.Feed.route) {
+                        popUpTo(Screen.Feed.route) { inclusive = true }
+                    }
+                },
             )
         }
 

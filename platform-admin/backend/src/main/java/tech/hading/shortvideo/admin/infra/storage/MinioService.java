@@ -117,7 +117,7 @@ public class MinioService {
         if (sameOrigin(base, minioConfig.getEndpoint())) {
             return base + "/" + bucket + "/" + objectName;
         }
-        return base + "/video/" + objectName;
+        return base + "/" + bucket + "/" + objectName;
     }
 
     private boolean sameOrigin(String left, String right) {

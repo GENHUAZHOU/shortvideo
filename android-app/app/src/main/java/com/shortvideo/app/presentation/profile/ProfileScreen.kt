@@ -40,6 +40,7 @@ fun ProfileScreen(
     userId: String,
     onOpenCreatorCenter: () -> Unit,
     onOpenLogin: () -> Unit,
+    onLoggedOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: ProfileViewModel = hiltViewModel()
@@ -50,6 +51,7 @@ fun ProfileScreen(
             when (effect) {
                 ProfileEffect.OpenCreatorCenter -> onOpenCreatorCenter()
                 ProfileEffect.OpenLogin -> onOpenLogin()
+                ProfileEffect.LoggedOut -> onLoggedOut()
             }
         }
     }
@@ -94,8 +96,14 @@ fun ProfileScreen(
             Button(onClick = { viewModel.onEvent(ProfileEvent.OpenCreatorCenter) }) {
                 Text("创作者中心")
             }
-            TextButton(onClick = { viewModel.onEvent(ProfileEvent.OpenLogin) }) {
-                Text("登录 / 注册")
+            if (state.user != null) {
+                TextButton(onClick = { viewModel.onEvent(ProfileEvent.Logout) }) {
+                    Text("退出登录")
+                }
+            } else {
+                TextButton(onClick = { viewModel.onEvent(ProfileEvent.OpenLogin) }) {
+                    Text("登录 / 注册")
+                }
             }
         }
 

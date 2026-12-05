@@ -11,12 +11,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -30,6 +36,9 @@ fun ShortVideoApp() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
+    val mainViewModel: MainViewModel = hiltViewModel()
+    val isLoggedIn by mainViewModel.isLoggedIn.collectAsStateWithLifecycle()
+
     val showBottomBar = currentRoute == Screen.Feed.route ||
         currentRoute == Screen.Discover.route ||
         currentRoute == Screen.Publish.route ||
@@ -39,7 +48,11 @@ fun ShortVideoApp() {
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                ShortVideoBottomBar(currentRoute = currentRoute, navController = navController)
+                ShortVideoBottomBar(
+                    currentRoute = currentRoute,
+                    isLoggedIn = isLoggedIn,
+                    navController = navController,
+                )
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -60,6 +73,7 @@ private data class BottomTab(
 @Composable
 private fun ShortVideoBottomBar(
     currentRoute: String?,
+    isLoggedIn: Boolean,
     navController: NavHostController,
 ) {
     val tabs = listOf(
@@ -70,14 +84,22 @@ private fun ShortVideoBottomBar(
         BottomTab(Screen.Profile.createRoute("me"), "我", Icons.Filled.Person),
     )
 
-    NavigationBar {
+    NavigationBar(
+        containerColor = Color.Black,
+        contentColor = Color.White,
+        tonalElevation = 0.dp,
+    ) {
         tabs.forEach { tab ->
             val selected = currentRoute == tab.route ||
                 (tab.route.startsWith("profile/") && currentRoute?.startsWith("profile/") == true)
             NavigationBarItem(
                 selected = selected,
                 onClick = {
-                    if (currentRoute != tab.route) {
+                    val requiresAuth = tab.route == Screen.Publish.route ||
+                        tab.route.startsWith("profile/")
+                    if (requiresAuth && !isLoggedIn) {
+                        navController.navigate(Screen.Login.route)
+                    } else if (currentRoute != tab.route) {
                         navController.navigate(tab.route) {
                             popUpTo(Screen.Feed.route) { inclusive = false }
                             launchSingleTop = true
@@ -85,7 +107,19 @@ private fun ShortVideoBottomBar(
                     }
                 },
                 icon = { Icon(tab.icon, contentDescription = tab.label) },
-                label = { Text(tab.label) },
+                label = {
+                    Text(
+                        text = tab.label,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    indicatorColor = Color.White.copy(alpha = 0.15f),
+                    selectedIconColor = Color(0xFFFF2C55),
+                    selectedTextColor = Color.White,
+                    unselectedIconColor = Color.White.copy(alpha = 0.6f),
+                    unselectedTextColor = Color.White.copy(alpha = 0.6f),
+                ),
             )
         }
     }

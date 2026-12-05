@@ -148,7 +148,7 @@ router.beforeEach((to) => {
 
   const loggedIn = Boolean(tokenStorage.get())
   const owned = authApi.currentUser()?.roles || []
-  
+  alert(to.fullPath)
   if (to.path.startsWith('/user/home')) {
     if (loggedIn && !owned.includes('USER')) {
       //已登录但是不是普通用户清空当前登录用户信息
@@ -182,9 +182,7 @@ router.beforeEach((to) => {
     authApi.logout()
     return homePath(owned)
   }
-  if (loggedIn && (owned.includes('ADMIN') || owned.includes('CREATOR'))) {
-    return homePath(owned)
-  }
+  
   const allow = to.meta.roles
   if (allow && allow.length > 0) {
     const ok = owned.includes('ADMIN') || allow.some((role) => owned.includes(role))

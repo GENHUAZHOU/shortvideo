@@ -9,6 +9,9 @@ data class LoginUserDto(
     val username: String,
     val nickname: String? = null,
     val avatar: String? = null,
+    val status: Int? = null,
+    val roles: List<String> = emptyList(),
+    val permissions: List<String> = emptyList(),
 )
 
 fun LoginUserDto.toDomain(): User = User(

@@ -12,6 +12,13 @@ export interface PageResult<T> {
   hasMore: boolean
 }
 
+/** 信息流分页响应（对应后端 FeedPage） */
+export interface FeedPage<T> {
+  list: T[]
+  page: number
+  hasMore: boolean
+}
+
 /** 一级分类（首页动态 Tab 数据源） */
 export interface CategoryItem {
   id: number
@@ -34,6 +41,31 @@ export interface UserProfile {
   likes: number
   works: number
   followed: boolean
+}
+
+/** 后端视频实体（对应 Result<FeedPage<Video>> 中的 Video） */
+export interface VideoDto {
+  id: number
+  creatorId?: number
+  title: string
+  description?: string
+  categoryId?: number
+  coverUrl?: string
+  objectName?: string
+  playUrl?: string
+  duration?: number
+  width?: number
+  height?: number
+  status?: number
+  viewCount?: number
+  likeCount?: number
+  favoriteCount?: number
+  commentCount?: number
+  shareCount?: number
+  createdAt?: string
+  updatedAt?: string
+  creatorName?: string
+  creatorAvatar?: string
 }
 
 export interface VideoItem {

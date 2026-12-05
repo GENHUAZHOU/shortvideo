@@ -15,6 +15,13 @@ export interface PageResult<T> {
   pages: number
 }
 
+/** 信息流分页响应（对应后端 FeedPage）。 */
+export interface FeedPage<T> {
+  list: T[]
+  page: number
+  hasMore: boolean
+}
+
 export interface UserInfo {
   userId: number
   username: string
