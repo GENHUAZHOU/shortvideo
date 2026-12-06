@@ -23,7 +23,7 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @Operation(summary = "普通用户登录（用户端）")
+    @Operation(summary = "普通用户/创作者登录（用户端）")
     @PostMapping("/user/login")
     public Result<LoginResponse> userLogin(@Valid @RequestBody LoginRequest request) {
         return Result.ok(authService.userLogin(request));

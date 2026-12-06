@@ -148,7 +148,7 @@ router.beforeEach((to) => {
 
   const loggedIn = Boolean(tokenStorage.get())
   const owned = authApi.currentUser()?.roles || []
-  alert(to.fullPath)
+  
   if (to.path.startsWith('/user/home')) {
     if (loggedIn && !owned.includes('USER')) {
       //已登录但是不是普通用户清空当前登录用户信息

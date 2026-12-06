@@ -44,10 +44,10 @@ public class AuthService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final StringRedisTemplate stringRedisTemplate;
 
-    /** 用户端登录：仅普通用户，禁止管理员/创作者跨端登录。 */
+    /** 用户端登录：普通用户或创作者均可，禁止管理员跨端登录。 */
     public LoginResponse userLogin(LoginRequest request) {
-        return authenticate(request, roles -> roles.contains("USER")
-                && !roles.contains("ADMIN") && !roles.contains("CREATOR"), AuthSystem.USER);
+        return authenticate(request, roles -> (roles.contains("USER") || roles.contains("CREATOR"))
+                && !roles.contains("ADMIN"), AuthSystem.USER);
     }
 
     /** 管理端登录：仅管理员或创作者，禁止普通用户跨端登录。 */
