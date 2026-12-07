@@ -28,31 +28,32 @@ function buildQuery(params?: RequestOptions['params']): string {
 }
 
 // 请求拦截器：统一补全域名、注入 token；响应拦截器：统一处理状态码
+// 注意：Taro 的拦截器是「函数 + 洋葱模型」形式，接收 chain，处理后必须调用 chain.proceed 发起请求。
 let interceptorInstalled = false
 function installInterceptor() {
   if (interceptorInstalled) return
   interceptorInstalled = true
 
-  const interceptor = {
-    request(params: Record<string, any>) {
-      const rawUrl: string = params.url || ''
-      if (!/^https?:\/\//i.test(rawUrl)) {
-        params.url = `${API_BASE_URL}${rawUrl}`
-      }
-      params.header = {
-        'content-type': 'application/json;charset=utf-8',
-        ...(params.header || {})
-      }
-      // 自定义选项透传，供拦截器判断
-      const skipAuth = params.skipAuth === true
-      const token = getToken()
-      if (token && !skipAuth) {
-        params.header.Authorization = `Bearer ${token}`
-      }
-      delete params.skipAuth
-      return params
-    },
-    response(response: { statusCode: number; data: unknown }) {
+  Taro.addInterceptor(function (chain: any) {
+    const requestParams: Record<string, any> = chain.requestParams
+    const rawUrl: string = requestParams.url || ''
+    if (!/^https?:\/\//i.test(rawUrl)) {
+      requestParams.url = `${API_BASE_URL}${rawUrl}`
+    }
+    requestParams.header = {
+      'content-type': 'application/json;charset=utf-8',
+      ...(requestParams.header || {})
+    }
+    // 自定义选项透传，供拦截器判断
+    const skipAuth = requestParams.skipAuth === true
+    const token = getToken()
+    if (token && !skipAuth) {
+      requestParams.header.Authorization = `Bearer ${token}`
+    }
+    delete requestParams.skipAuth
+
+    // 调用下游发起请求，并在响应阶段统一处理状态码
+    return chain.proceed(requestParams).then((response: { statusCode: number; data: unknown }) => {
       const status = response.statusCode
       if (status === 401) {
         removeToken()
@@ -60,16 +61,12 @@ function installInterceptor() {
         Taro.navigateTo({ url: '/pages/login/index' }).catch(() => {
           Taro.redirectTo({ url: '/pages/login/index' }).catch(() => undefined)
         })
-        return response
-      }
-      if (status >= 500) {
+      } else if (status >= 500) {
         Taro.showToast({ title: '服务异常，请稍后重试', icon: 'none' })
       }
       return response
-    }
-  }
-
-  Taro.addInterceptor(interceptor as any)
+    })
+  })
 }
 
 installInterceptor()

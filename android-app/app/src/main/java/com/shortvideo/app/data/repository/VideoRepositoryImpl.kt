@@ -17,6 +17,7 @@ import com.shortvideo.app.domain.model.PublishDraft
 import com.shortvideo.app.domain.model.User
 import com.shortvideo.app.domain.model.Video
 import com.shortvideo.app.domain.repository.VideoRepository
+import com.shortvideo.app.util.VideoFileHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -117,11 +118,18 @@ class VideoRepositoryImpl @Inject constructor(
     ): Result<Video> = runCatching {
         withContext(Dispatchers.IO) {
             onProgress(0f)
-            val file = File(draft.localPath)
+            var file = File(draft.localPath)
             require(file.exists()) { "视频文件不存在，请重新选择" }
 
+            // 如果视频文件大于 10MB，使用 FFmpeg 自动压制转码，显著降低上传流量与延迟
+            if (file.length() > 10 * 1024 * 1024L) {
+                file = VideoFileHelper.compressVideoWithFFmpeg(file) { percent ->
+                    onProgress((percent * 0.25f / 100f).coerceIn(0f, 0.25f))
+                }
+            }
+
             val fileBody = ProgressRequestBody(file.asRequestBody("video/mp4".toMediaTypeOrNull())) { uploaded ->
-                onProgress((uploaded * 0.9f).coerceIn(0f, 1f))
+                onProgress((0.25f + uploaded * 0.65f).coerceIn(0.25f, 0.9f))
             }
             val videoPart = MultipartBody.Part.createFormData("file", file.name, fileBody)
             val titleBody = draft.title.toRequestBody("text/plain".toMediaTypeOrNull())

@@ -14,7 +14,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class ProfileTab { WORKS, LIKED, FOLLOWING }
+enum class ProfileTab { WORKS, LIKED, FAVORITES }
 
 data class ProfileUiState(
     val userId: String = "me",
@@ -97,7 +97,7 @@ class ProfileViewModel @Inject constructor(
             val type = when (uiState.value.tab) {
                 ProfileTab.WORKS -> "works"
                 ProfileTab.LIKED -> "liked"
-                ProfileTab.FOLLOWING -> "following"
+                ProfileTab.FAVORITES -> "favorites"
             }
             val videos = runCatching { userRepository.getUserWorks(targetUserId, type, 1) }
                 .getOrDefault(emptyList())

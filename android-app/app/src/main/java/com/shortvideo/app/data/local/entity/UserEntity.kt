@@ -16,15 +16,17 @@ data class UserEntity(
     val worksCount: Long,
 )
 
-fun User.toEntity(): UserEntity = UserEntity(
-    id = id,
-    nickname = nickname,
-    avatarUrl = avatarUrl,
-    bio = bio,
-    followersCount = followersCount,
-    followingCount = followingCount,
-    worksCount = worksCount,
-)
+fun User.toEntity(): UserEntity {
+    return UserEntity(
+        id = id,
+        nickname = nickname,
+        avatarUrl = avatarUrl,
+        bio = bio,
+        followersCount = followersCount,
+        followingCount = followingCount,
+        worksCount = worksCount,
+    )
+}
 
 fun UserEntity.toDomain(): User = User(
     id = id,

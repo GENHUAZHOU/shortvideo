@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { loginByCode, logoutApi, wxLogin } from '../api/auth'
+import { loginByUsername, logoutApi } from '../api/auth'
 import { useUserStore } from '../store/user'
 import { getToken, requireLogin, setToken } from '../utils/auth'
 import type { UserProfile } from '../types/api'
@@ -12,17 +12,37 @@ export function useAuth() {
   const logoutStore = useUserStore((state) => state.logout)
   const [loading, setLoading] = useState(false)
 
-  const login = useCallback(async (): Promise<UserProfile | null> => {
+  const login = useCallback(async (username: string, password: string): Promise<UserProfile | null> => {
     if (loading) return null
     setLoading(true)
     try {
-      const code = await wxLogin()
-      const result = await loginByCode(code)
-      setToken(result.token)
-      useUserStore.getState().setToken(result.token)
-      setProfile(result.user)
+      const data = await loginByUsername(username, password)
+      setToken(data.accessToken)
+      useUserStore.getState().setToken(data.accessToken)
+
+      // 登录成功后拉取完整用户资料；失败则用登录返回的 userInfo 兜底
+      let profile: UserProfile
+      try {
+        profile = await useUserStore.getState().fetchProfile()
+      } catch (error) {
+        console.warn('[useAuth] 拉取用户资料失败，使用登录返回信息兜底', error)
+        profile = {
+          id: String(data.userInfo.userId),
+          nickname: data.userInfo.username,
+          avatar: '',
+          signature: '',
+          gender: 0,
+          district: '',
+          followers: 0,
+          followings: 0,
+          likes: 0,
+          works: 0,
+          followed: false
+        }
+      }
+      setProfile(profile)
       Taro.showToast({ title: '登录成功', icon: 'success' })
-      return result.user
+      return profile
     } catch (error) {
       console.error('[useAuth] 登录失败', error)
       Taro.showToast({ title: '登录失败，请重试', icon: 'none' })

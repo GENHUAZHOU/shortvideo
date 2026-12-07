@@ -1,16 +1,29 @@
 package com.shortvideo.app.presentation.feed
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,7 +48,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shortvideo.app.presentation.common.ErrorContent
 import com.shortvideo.app.presentation.common.LoadingContent
 
-/** 首页：红果短剧全屏风格，顶部悬浮透明 TabBar + 沉浸式竖向翻页。 */
+/** 品牌强调色（全站统一）。 */
+private val BrandRed = Color(0xFFFF2C55)
+
+/** 首页：全屏短视频流，顶部悬浮透明 TabBar + 沉浸式竖向翻页。 */
 @Composable
 fun FeedScreen(
     onOpenComments: (String) -> Unit,
@@ -55,13 +71,23 @@ fun FeedScreen(
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         when {
+            // 首次全屏加载状态
             state.isLoading && state.videos.isEmpty() -> LoadingContent(Modifier.fillMaxSize())
 
-            state.error != null && state.videos.isEmpty() -> ErrorContent(
+            // 加载出错状态
+            (state.error != null) && state.videos.isEmpty() -> ErrorContent(
                 message = state.error.orEmpty(),
                 onRetry = { viewModel.onEvent(FeedEvent.Refresh) },
             )
 
+            // 分类下无视频数据时的通用提示（解决原本显示纯黑空白的问题）
+            state.videos.isEmpty() -> EmptyFeedContent(
+                tabName = state.tab.name,
+                onRefresh = { viewModel.onEvent(FeedEvent.Refresh) },
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // 正常的短视频竖向翻页 Pager 展现
             else -> {
                 val pagerState = rememberPagerState(pageCount = { state.videos.size })
                 val shouldLoadMore by remember {
@@ -93,7 +119,7 @@ fun FeedScreen(
                     }
                     if (state.isLoadingMore) {
                         CircularProgressIndicator(
-                            color = Color(0xFFFF2C55),
+                            color = BrandRed,
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .padding(bottom = 24.dp),
@@ -103,7 +129,7 @@ fun FeedScreen(
             }
         }
 
-        // 顶部悬浮导航栏（红果短剧风格透明 Tab 与搜索入口）
+        // 顶部悬浮导航栏（透明 Tab 与搜索入口）
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -122,7 +148,7 @@ fun FeedScreen(
                         TabRowDefaults.SecondaryIndicator(
                             modifier = Modifier.tabIndicatorOffset(tabPositions[index]),
                             height = 3.dp,
-                            color = Color(0xFFFF2C55),
+                            color = BrandRed,
                         )
                     }
                 },
@@ -153,6 +179,72 @@ fun FeedScreen(
                     tint = Color.White,
                 )
             }
+        }
+    }
+}
+
+/** 分类下暂无视频时的通用友好提示组件。 */
+@Composable
+private fun EmptyFeedContent(
+    tabName: String,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .background(BrandRed.copy(alpha = 0.15f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Default.VideoLibrary,
+                contentDescription = null,
+                tint = BrandRed,
+                modifier = Modifier.size(40.dp),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "「$tabName」分类下暂无视频",
+            color = Color.White,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = "创作者们正在努力创作中，切换其他分类看看吧",
+            color = Color.White.copy(alpha = 0.55f),
+            fontSize = 13.sp,
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Button(
+            onClick = onRefresh,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = BrandRed,
+                contentColor = Color.White,
+            ),
+            shape = RoundedCornerShape(20.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Default.Refresh,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("刷新试一试", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

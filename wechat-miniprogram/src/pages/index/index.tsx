@@ -9,6 +9,7 @@ import { followUser } from '../../api/user'
 import { useShare } from '../../hooks/useShare'
 import { useFeedStore } from '../../store/feed'
 import { navigateTo, requireLogin } from '../../utils/auth'
+import type { FeedTabOption } from '../../api/video'
 import type { VideoItem } from '../../types/api'
 import './index.scss'
 
@@ -87,8 +88,8 @@ export default function IndexPage() {
 
   return (
     <View className="feed-page">
-      <ScrollView className="feed-tabs" scrollX enableFlex showsHorizontalScrollIndicator={false}>
-        {tabs.map((item) => (
+      <ScrollView className="feed-tabs" scrollX enableFlex showScrollbar={false}>
+        {tabs.map((item: FeedTabOption) => (
           <Text
             key={item.key}
             className={`feed-tab ${tab === item.key ? 'is-active' : ''}`}
@@ -118,7 +119,7 @@ export default function IndexPage() {
             if (index >= list.length - 2) loadFeed()
           }}
         >
-          {list.map((video, index) => (
+          {list.map((video: VideoItem, index: number) => (
             <SwiperItem key={video.id}>
               <VideoCard
                 video={video}

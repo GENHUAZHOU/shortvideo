@@ -94,13 +94,14 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
 
-    // Navigation Compose / DataStore / Coil / Media3
+    // Navigation Compose / DataStore / Coil / Media3 / FFmpeg
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.common)
+    implementation(libs.rxffmpeg)
 
     // 测试
     testImplementation(libs.junit)

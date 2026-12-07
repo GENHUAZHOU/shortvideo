@@ -104,6 +104,24 @@ export interface LoginResult {
   user: UserProfile
 }
 
+/** 后端用户名密码登录返回的 data（/api/auth/user/login） */
+export interface LoginData {
+  accessToken: string
+  refreshToken: string
+  tokenType: string
+  expiresIn: number
+  userInfo: LoginUserInfo
+}
+
+/** 登录返回中的用户信息 */
+export interface LoginUserInfo {
+  userId: number
+  username: string
+  status: number
+  roles: string[]
+  permissions: string[]
+}
+
 export interface InteractionResult {
   liked: boolean
   collected: boolean

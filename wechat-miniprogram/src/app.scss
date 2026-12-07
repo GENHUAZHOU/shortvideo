@@ -6,12 +6,8 @@ $text: #ffffff;
 $text-sub: #8a8a8a;
 $divider: rgba(255, 255, 255, 0.08);
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
+/* 小程序组件默认 margin/padding 即为 0，无需全局重置；
+   且 WXSS 不支持 * 通配符选择器，故删除原 * 重置块 */
 page,
 #app {
   min-height: 100vh;
@@ -20,11 +16,6 @@ page,
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
   font-size: 28rpx;
   -webkit-font-smoothing: antialiased;
-}
-
-::-webkit-scrollbar {
-  width: 0;
-  height: 0;
 }
 
 .page {

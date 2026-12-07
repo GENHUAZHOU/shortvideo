@@ -1,6 +1,6 @@
 // 全局常量集中配置
 
-export const API_BASE_URL: string = process.env.API_BASE_URL || 'https://api.example.com'
+export const API_BASE_URL: string = process.env.API_BASE_URL || 'http://192.168.0.104:8080'
 
 /** token 本地缓存 key */
 export const TOKEN_KEY = 'short_video_token'

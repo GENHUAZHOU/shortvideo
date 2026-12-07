@@ -16,10 +16,13 @@ data class DiscoverUiState(
     val results: List<Video> = emptyList(),
     val isSearching: Boolean = false,
     val error: String? = null,
+    val hotSearches: List<String> = listOf("搞笑短剧", "全网热播美食", "旅行风光大片", "流行音乐榜", "极限运动", "萌宠日常"),
+    val selectedTopic: String? = null,
 ) : UiState<List<Video>>
 
 sealed interface DiscoverEvent : UiEvent {
     data class QueryChanged(val query: String) : DiscoverEvent
+    data class SearchKeyword(val keyword: String) : DiscoverEvent
     data object Search : DiscoverEvent
     data object Clear : DiscoverEvent
 }
@@ -36,9 +39,15 @@ class DiscoverViewModel @Inject constructor(
     override fun onEvent(event: DiscoverEvent) {
         when (event) {
             is DiscoverEvent.QueryChanged -> setState { copy(query = event.query) }
+            is DiscoverEvent.SearchKeyword -> searchWithKeyword(event.keyword)
             DiscoverEvent.Search -> search()
-            DiscoverEvent.Clear -> setState { copy(query = "", results = emptyList(), error = null) }
+            DiscoverEvent.Clear -> setState { copy(query = "", results = emptyList(), error = null, selectedTopic = null) }
         }
+    }
+
+    private fun searchWithKeyword(keyword: String) {
+        setState { copy(query = keyword, selectedTopic = keyword) }
+        search()
     }
 
     private fun search() {

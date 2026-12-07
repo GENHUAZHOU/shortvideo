@@ -1,22 +1,33 @@
 import { useState } from 'react'
 import Taro, { useRouter } from '@tarojs/taro'
-import { Text, View } from '@tarojs/components'
+import { Input, Text, View } from '@tarojs/components'
 import { useAuth } from '../../hooks/useAuth'
 import { navigateTo } from '../../utils/auth'
 import './index.scss'
 
-/** 登录页：wx.login 一键登录，登录成功后按 redirect 回跳 */
+/** 登录页：用户名 + 密码登录，登录成功后按 redirect 回跳 */
 export default function LoginPage() {
   const router = useRouter()
   const { login, loading } = useAuth()
   const [agreed, setAgreed] = useState(false)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
 
   const handleLogin = async () => {
     if (!agreed) {
       Taro.showToast({ title: '请先阅读并同意用户协议', icon: 'none' })
       return
     }
-    const user = await login()
+    if (!username.trim()) {
+      Taro.showToast({ title: '请输入用户名', icon: 'none' })
+      return
+    }
+    if (!password) {
+      Taro.showToast({ title: '请输入密码', icon: 'none' })
+      return
+    }
+
+    const user = await login(username.trim(), password)
     if (!user) return
 
     const redirect = router.params.redirect
@@ -44,11 +55,34 @@ export default function LoginPage() {
       </View>
 
       <View className="login-form">
+        <View className="field">
+          <Text className="field-label">用户名</Text>
+          <Input
+            className="field-input"
+            value={username}
+            placeholder="请输入用户名"
+            placeholderClass="field-placeholder"
+            onInput={(e) => setUsername(e.detail.value)}
+          />
+        </View>
+
+        <View className="field">
+          <Text className="field-label">密码</Text>
+          <Input
+            className="field-input"
+            value={password}
+            password
+            placeholder="请输入密码"
+            placeholderClass="field-placeholder"
+            onInput={(e) => setPassword(e.detail.value)}
+          />
+        </View>
+
         <View
           className={`login-btn ${loading || !agreed ? 'is-disabled' : ''}`}
           onClick={handleLogin}
         >
-          <Text className="login-btn-text">{loading ? '登录中...' : '微信一键登录'}</Text>
+          <Text className="login-btn-text">{loading ? '登录中...' : '登录'}</Text>
         </View>
 
         <View className="agreement-row" onClick={() => setAgreed(!agreed)}>

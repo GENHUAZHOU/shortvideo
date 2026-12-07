@@ -1,7 +1,6 @@
 import { PropsWithChildren, useEffect } from 'react'
 import Taro, { useLaunch } from '@tarojs/taro'
 import { ConfigProvider } from '@nutui/nutui-react-taro'
-import '@nutui/nutui-react-taro/dist/style.css'
 import './app.scss'
 import { useUserStore } from './store/user'
 import { getToken } from './utils/auth'

@@ -1,6 +1,8 @@
 package com.shortvideo.app.util
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
@@ -13,7 +15,7 @@ import java.io.IOException
 import java.util.Locale
 import java.util.UUID
 
-/** 发布视频前的本地文件准备：Uri 复制、拍摄 Uri 生成与临时文件清理。 */
+/** 发布视频前的本地文件准备：Uri 复制、FFmpeg 压缩、拍摄 Uri 生成与临时文件清理。 */
 object VideoFileHelper {
     private const val VIDEO_DIR = "videos"
     private const val CAMERA_DIR = "camera"
@@ -62,6 +64,53 @@ object VideoFileHelper {
         target
     }
 
+    /**
+     * 使用 FFmpeg 原生内核进行视频转码与压制（减少文件体积，加快发布上传）
+     */
+    suspend fun compressVideoWithFFmpeg(
+        inputFile: File,
+        onProgress: (Int) -> Unit = {},
+    ): File = withContext(Dispatchers.IO) {
+        val parent = inputFile.parentFile ?: return@withContext inputFile
+        val compressedFile = File(parent, "compressed_${inputFile.name}")
+        val result = FFmpegHelper.compressVideo(
+            inputPath = inputFile.absolutePath,
+            outputPath = compressedFile.absolutePath,
+            crf = 26,
+            onProgress = onProgress,
+        )
+        if (result.isSuccess && compressedFile.exists() && compressedFile.length() > 0) {
+            inputFile.delete()
+            compressedFile
+        } else {
+            inputFile
+        }
+    }
+
+    /** 提取视频首帧作为封面缩略图，超宽时等比缩放以控制内存。 */
+    suspend fun extractThumbnail(path: String, maxWidth: Int = 720): Bitmap? =
+        withContext(Dispatchers.IO) {
+            if (path.isBlank()) return@withContext null
+            runCatching {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(path)
+                    val raw = retriever.getFrameAtTime(
+                        0,
+                        MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    ) ?: return@runCatching null
+                    if (raw.width <= maxWidth) {
+                        raw
+                    } else {
+                        val targetHeight = (raw.height * maxWidth.toFloat() / raw.width).toInt()
+                        Bitmap.createScaledBitmap(raw, maxWidth, targetHeight, true)
+                    }
+                } finally {
+                    retriever.release()
+                }
+            }.getOrNull()
+        }
+
     fun createCameraUri(context: Context): Uri {
         val directory = File(context.cacheDir, CAMERA_DIR).apply { mkdirs() }
         val file = File(directory, "VIDEO_${System.currentTimeMillis()}.mp4")
@@ -72,7 +121,7 @@ object VideoFileHelper {
         if (path.isNullOrBlank()) return
         runCatching {
             val file = File(path)
-            if (file.exists() && (file.name.startsWith("video_") || file.name.startsWith("VIDEO_"))) {
+            if (file.exists() && (file.name.startsWith("video_") || file.name.startsWith("VIDEO_") || file.name.startsWith("compressed_"))) {
                 file.delete()
             }
         }
