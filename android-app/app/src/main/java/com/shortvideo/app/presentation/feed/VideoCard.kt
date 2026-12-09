@@ -1,14 +1,18 @@
 package com.shortvideo.app.presentation.feed
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +41,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,7 +59,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.shortvideo.app.domain.model.Video
 
-/** 红果短剧风格全屏视频卡片：沉浸式暗黑遮罩 + 剧集选集栏 + 关注头像 + 侧边操作栏 + 旋转唱片。 */
+/** 红果短剧风格全屏视频卡片：沉浸式暗黑遮罩 + 剧集选集栏 + 关注头像 + 侧边操作栏 + 旋转唱片 + 播放/暂停交互。 */
 @Composable
 fun VideoCard(
     video: Video,
@@ -63,13 +70,59 @@ fun VideoCard(
     onShare: (Video) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
-        // 视频底层
+    var isPaused by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                isPaused = !isPaused
+            },
+    ) {
+        // 视频封面底图（在加载或缓冲期间垫底显示，保持原始视频比例）
+        if (video.coverUrl.isNotBlank()) {
+            AsyncImage(
+                model = video.coverUrl,
+                contentDescription = "视频封面",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        // 视频底层播放器
         VideoPlayer(
             videoUrl = video.videoUrl,
             isActive = isActive,
+            isPaused = isPaused,
             modifier = Modifier.fillMaxSize(),
         )
+
+        // 暂停状态下的中央播放图标
+        AnimatedVisibility(
+            visible = isPaused,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = "播放",
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(38.dp),
+                )
+            }
+        }
 
         // 顶部黑色渐变阴影（遮罩顶栏文字）
         Box(
@@ -250,7 +303,7 @@ fun VideoCard(
             // 底部旋转唱片动画
             SpinningDisc(
                 avatarUrl = video.author.avatarUrl,
-                isActive = isActive,
+                isActive = isActive && !isPaused,
             )
         }
     }
@@ -335,4 +388,3 @@ private fun formatCount(count: Long): String = when {
     count > 0 -> count.toString()
     else -> "0"
 }
-

@@ -28,11 +28,7 @@ fun AppNavHost(
         modifier = modifier,
     ) {
         composable(Screen.Feed.route) {
-            FeedScreen(
-                onOpenComments = { videoId ->
-                    navController.navigate(Screen.Comment.createRoute(videoId))
-                },
-            )
+            FeedScreen()
         }
 
         composable(Screen.Discover.route) {
@@ -71,7 +67,10 @@ fun AppNavHost(
         }
 
         composable(Screen.Login.route) {
-            LoginScreen(onLoginSuccess = { navController.popBackStack() })
+            LoginScreen(
+                onLoginSuccess = { navController.popBackStack() },
+                onBack = { navController.popBackStack() },
+            )
         }
 
         composable(

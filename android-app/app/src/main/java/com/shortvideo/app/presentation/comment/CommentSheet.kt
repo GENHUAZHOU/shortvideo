@@ -16,7 +16,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +31,7 @@ import coil.compose.AsyncImage
 import com.shortvideo.app.domain.model.Comment
 import com.shortvideo.app.presentation.common.LoadingContent
 
-/** 评论抽屉：评论列表 + 输入框，通过路由 videoId 加载。 */
+/** 评论抽屉：评论列表 + 输入框，通过 videoId 加载。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommentSheet(
@@ -37,10 +39,22 @@ fun CommentSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val viewModel: CommentViewModel = hiltViewModel()
+    val viewModel: CommentViewModel = hiltViewModel(key = videoId)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
+    LaunchedEffect(videoId) {
+        if (videoId.isNotBlank()) {
+            viewModel.onEvent(CommentEvent.Init(videoId))
+        }
+    }
+
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = modifier,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

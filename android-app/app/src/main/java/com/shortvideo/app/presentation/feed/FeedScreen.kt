@@ -36,7 +36,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shortvideo.app.presentation.comment.CommentSheet
 import com.shortvideo.app.presentation.common.ErrorContent
 import com.shortvideo.app.presentation.common.LoadingContent
 
@@ -54,16 +57,20 @@ private val BrandRed = Color(0xFFFF2C55)
 /** 首页：全屏短视频流，顶部悬浮透明 TabBar + 沉浸式竖向翻页。 */
 @Composable
 fun FeedScreen(
-    onOpenComments: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenComments: ((String) -> Unit)? = null,
 ) {
     val viewModel: FeedViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var activeCommentVideoId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
-                is FeedEffect.OpenComments -> onOpenComments(effect.videoId)
+                is FeedEffect.OpenComments -> {
+                    activeCommentVideoId = effect.videoId
+                    onOpenComments?.invoke(effect.videoId)
+                }
                 is FeedEffect.ShowMessage -> Unit
             }
         }
@@ -179,6 +186,14 @@ fun FeedScreen(
                     tint = Color.White,
                 )
             }
+        }
+
+        // 评论弹窗（在 Feed 页面内作为 BottomSheet 悬浮在正在播放的视频上方）
+        activeCommentVideoId?.let { videoId ->
+            CommentSheet(
+                videoId = videoId,
+                onDismiss = { activeCommentVideoId = null },
+            )
         }
     }
 }
