@@ -51,5 +51,9 @@ export const useUserStore = defineStore('user', () => {
     return roles.value.includes('ADMIN')
   }
 
-  return { token, userInfo, roles, setSession, adminLogin, userLogin, register, logout, hasRole, isAdmin }
+  function isUser() {
+    return roles.value.includes('USER')
+  }
+
+  return { token, userInfo, roles, setSession, adminLogin, userLogin, register, logout, hasRole, isAdmin, isUser }
 })

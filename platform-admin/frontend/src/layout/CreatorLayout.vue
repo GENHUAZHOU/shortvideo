@@ -35,6 +35,8 @@ function handleCommand(command: string) {
     router.push('/admin/dashboard')
   } else if (command === 'notifications') {
     router.push('/creator/overview')
+  } else if (command === 'user') {
+    router.push('/user/home') 
   }
 }
 </script>
@@ -59,15 +61,14 @@ function handleCommand(command: string) {
         <el-badge :value="unread" :hidden="unread === 0">
           <el-button text @click="handleCommand('notifications')">消息</el-button>
         </el-badge>
-        <el-button text @click="router.push('/user/home')">用户主页</el-button>
-        <el-button v-if="userStore.isAdmin()" text @click="handleCommand('admin')">管理端</el-button>
         <el-dropdown @command="handleCommand">
           <span class="user-trigger">
             {{ userStore.userInfo?.nickname || userStore.userInfo?.username || '创作者' }}
           </span>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item command="admin">前往平台管理端</el-dropdown-item>
+              <el-dropdown-item v-if="userStore.isAdmin()" command="admin">前往平台管理端</el-dropdown-item>
+              <el-dropdown-item v-if="userStore.isUser()" command="user">前往用户主页</el-dropdown-item>
               <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
