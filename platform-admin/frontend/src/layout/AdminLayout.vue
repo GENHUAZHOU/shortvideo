@@ -41,7 +41,7 @@ function handleCommand(command: string) {
   } else if (command === 'creator') {
     router.push('/creator/overview')
   } else if (command === 'user') {
-    route.push('/user/home')
+    router.push('/user/home')
   }
 }
 </script>

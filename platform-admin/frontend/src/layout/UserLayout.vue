@@ -12,7 +12,6 @@ const router = useRouter()
 const userStore = useUserStore()
 const authVisible = ref(false)
 const panelVisible = ref(false)
-
 const keyword = ref(typeof route.query.keyword === 'string' ? route.query.keyword : '')
 const categories = ref<Category[]>([])
 
