@@ -29,7 +29,7 @@ public class AuthController {
         return Result.ok(authService.userLogin(request));
     }
 
-    @Operation(summary = "管理员/创作者登录（管理端）")
+    @Operation(summary = "管理员（管理端）")
     @PostMapping("/admin/login")
     public Result<LoginResponse> adminLogin(@Valid @RequestBody LoginRequest request) {
         return Result.ok(authService.adminLogin(request));

@@ -8,12 +8,10 @@ import tech.hading.shortvideo.admin.modules.auth.dto.RefreshTokenRequest;
 import tech.hading.shortvideo.admin.modules.auth.dto.RegisterRequest;
 import tech.hading.shortvideo.admin.modules.user.entity.User;
 import tech.hading.shortvideo.admin.modules.user.mapper.UserMapper;
-import tech.hading.shortvideo.admin.security.AuthSystem;
 import tech.hading.shortvideo.admin.security.JwtTokenProvider;
 import tech.hading.shortvideo.admin.security.LoginUser;
 import tech.hading.shortvideo.admin.security.SecurityUser;
 import tech.hading.shortvideo.admin.security.JwtAuthenticationFilter;
-import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -30,13 +28,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-/** 认证服务：登录、刷新令牌、登出、当前用户。管理端与用户端使用独立密钥与 Redis 命名空间。 */
+/** 认证服务：登录、刷新令牌、登出、当前用户。统一登录体系，共用签名密钥与 Redis 命名空间。 */
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
-    private static final String LOGIN_PREFIX_ADMIN = "login:admin:";
-    private static final String LOGIN_PREFIX_USER = "login:user:";
+    private static final String LOGIN_PREFIX = "login:";
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
@@ -47,15 +44,15 @@ public class AuthService {
     /** 用户端登录：普通用户或创作者均可，禁止管理员跨端登录。 */
     public LoginResponse userLogin(LoginRequest request) {
         return authenticate(request, roles -> (roles.contains("USER") || roles.contains("CREATOR"))
-                && !roles.contains("ADMIN"), AuthSystem.USER);
+                && !roles.contains("ADMIN"));
     }
 
-    /** 管理端登录：仅管理员或创作者，禁止普通用户跨端登录。 */
+    /** 管理端登录：仅管理员。 */
     public LoginResponse adminLogin(LoginRequest request) {
-        return authenticate(request, roles -> roles.contains("ADMIN") || roles.contains("CREATOR"), AuthSystem.ADMIN);
+        return authenticate(request, roles -> roles.contains("ADMIN"));
     }
 
-    private LoginResponse authenticate(LoginRequest request, Predicate<List<String>> roleMatcher, AuthSystem system) {
+    private LoginResponse authenticate(LoginRequest request, Predicate<List<String>> roleMatcher) {
         User user = userMapper.selectByUsername(request.getUsername());
         if (user == null) {
             throw BusinessException.of(ErrorCode.LOGIN_FAILED);
@@ -70,7 +67,7 @@ public class AuthService {
         if (!roleMatcher.test(principal.getRoles())) {
             throw BusinessException.of(ErrorCode.LOGIN_FAILED);
         }
-        return issueTokens(principal, system);
+        return issueTokens(principal);
     }
 
     /** 普通用户注册：固定 USER 角色，注册成功后直接登录。 */
@@ -87,47 +84,38 @@ public class AuthService {
         user.setRole("USER");
         user.setStatus(1);
         userMapper.insert(user);
-        return issueTokens(buildSecurityUser(user), AuthSystem.USER);
+        return issueTokens(buildSecurityUser(user));
     }
 
-    /** 刷新令牌：按 refresh token 所属体系校验并重新签发。 */
+    /** 刷新令牌：校验 refresh token 并重新签发访问令牌。 */
     public LoginResponse refresh(RefreshTokenRequest request) {
         String token = request.getRefreshToken();
-        AuthSystem system;
-        try {
-            system = tokenProvider.resolveSystem(token);
-        } catch (JwtException | IllegalArgumentException e) {
+        if (!tokenProvider.validate(token)) {
             throw BusinessException.of(ErrorCode.TOKEN_INVALID);
         }
-        if (!tokenProvider.validate(token, system)) {
-            throw BusinessException.of(ErrorCode.TOKEN_INVALID);
-        }
-        Long userId = tokenProvider.getUserId(token, system);
+        Long userId = tokenProvider.getUserId(token);
         User user = userMapper.selectById(userId);
         if (user == null || user.getStatus() == null || user.getStatus() != 1) {
             throw BusinessException.of(ErrorCode.USER_DISABLED);
         }
-        return issueTokens(buildSecurityUser(user), system);
+        return issueTokens(buildSecurityUser(user));
     }
 
-    /** 登出：把当前 token 写入 Redis 黑名单，并按体系删除登录态缓存。 */
+    /** 登出：把当前 token 写入 Redis 黑名单，并删除登录态缓存。 */
     public void logout(String token) {
         if (token == null || token.isBlank()) {
             return;
         }
-        AuthSystem system;
-        try {
-            system = tokenProvider.resolveSystem(token);
-        } catch (JwtException | IllegalArgumentException e) {
+        if (!tokenProvider.validate(token)) {
             return;
         }
-        long expireAt = tokenProvider.parseClaims(token, system).getExpiration().getTime();
+        long expireAt = tokenProvider.parseClaims(token).getExpiration().getTime();
         long remaining = Math.max(1, expireAt - System.currentTimeMillis());
         stringRedisTemplate.opsForValue().set(
                 JwtAuthenticationFilter.BLACKLIST_PREFIX + token, "1", remaining, TimeUnit.MILLISECONDS);
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof SecurityUser user) {
-            stringRedisTemplate.delete(loginKey(system, user.getUserId()));
+            stringRedisTemplate.delete(loginKey(user.getUserId()));
         }
     }
 
@@ -140,15 +128,15 @@ public class AuthService {
         return user;
     }
 
-    private LoginResponse issueTokens(SecurityUser user, AuthSystem system) {
-        String access = tokenProvider.createToken(user, system);
-        String refresh = tokenProvider.createRefreshToken(user, system);
+    private LoginResponse issueTokens(SecurityUser user) {
+        String access = tokenProvider.createToken(user);
+        String refresh = tokenProvider.createRefreshToken(user);
         String userType = user.getRoles().stream()
                 .map(AuthService::toUserTypeLabel)
                 .distinct()
                 .collect(Collectors.joining(","));
         LoginUser loginUser = LoginUser.of(user, access, tokenProvider.getExpirationMs(), userType);
-        redisTemplate.opsForValue().set(loginKey(system, user.getUserId()), loginUser,
+        redisTemplate.opsForValue().set(loginKey(user.getUserId()), loginUser,
                 Duration.ofMillis(tokenProvider.getExpirationMs()));
         return LoginResponse.builder()
                 .accessToken(access)
@@ -158,8 +146,8 @@ public class AuthService {
                 .build();
     }
 
-    private String loginKey(AuthSystem system, Long userId) {
-        return (system == AuthSystem.ADMIN ? LOGIN_PREFIX_ADMIN : LOGIN_PREFIX_USER) + userId;
+    private String loginKey(Long userId) {
+        return LOGIN_PREFIX + userId;
     }
 
     private static String toUserTypeLabel(String role) {

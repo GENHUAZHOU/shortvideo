@@ -17,101 +17,72 @@ import java.util.List;
 
 /**
  * JWT 令牌生成器与解析器（基于 jjwt 0.12.x）。
- * <p>管理端与用户端使用不同密钥签名，令牌无法跨体系互换。</p>
+ * <p>统一登录体系：管理端与用户端共用一把签名密钥，访问控制完全交给角色（roles）。</p>
  */
 @Data
 @Component
 @ConfigurationProperties(prefix = "jwt")
 public class JwtTokenProvider {
 
-    /** 管理端密钥（HS256 至少 32 字节），请在生产环境通过环境变量覆盖。 */
-    private String adminSecret = "shortvideo-admin-secret-key-please-override";
-    /** 用户端密钥（HS256 至少 32 字节），请在生产环境通过环境变量覆盖。 */
-    private String userSecret = "shortvideo-user-secret-key-please-override";
+    /** 统一签名密钥（HS256 至少 32 字节），请在生产环境通过环境变量覆盖。 */
+    private String secret = "shortvideo-secret-key-please-override-change-me";
     /** 访问令牌有效期，默认 2 小时。 */
     private long expirationMs = 2 * 60 * 60 * 1000L;
     /** 刷新令牌有效期，默认 7 天。 */
     private long refreshExpirationMs = 7 * 24 * 60 * 60 * 1000L;
 
-    private SecretKey adminKey() {
-        return Keys.hmacShaKeyFor(adminSecret.getBytes(StandardCharsets.UTF_8));
+    private SecretKey key() {
+        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    private SecretKey userKey() {
-        return Keys.hmacShaKeyFor(userSecret.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private SecretKey keyFor(AuthSystem system) {
-        return system == AuthSystem.ADMIN ? adminKey() : userKey();
-    }
-
-    /** 生成访问令牌，携带用户 id、用户名、角色、权限与所属体系。 */
-    public String createToken(SecurityUser user, AuthSystem system) {
+    /** 生成访问令牌，携带用户 id、用户名、角色与权限。 */
+    public String createToken(SecurityUser user) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
                 .subject(String.valueOf(user.getUserId()))
                 .claim("username", user.getUsername())
                 .claim("roles", String.join(",", user.getRoles()))
                 .claim("permissions", String.join(",", user.getPermissions()))
-                .claim("sys", system.name())
                 .issuedAt(new Date(now))
                 .expiration(new Date(now + expirationMs))
-                .signWith(keyFor(system))
+                .signWith(key())
                 .compact();
     }
 
-    /** 生成刷新令牌，仅携带用户 id 与所属体系，有效期更长。 */
-    public String createRefreshToken(SecurityUser user, AuthSystem system) {
+    /** 生成刷新令牌，仅携带用户 id 与类型，有效期更长。 */
+    public String createRefreshToken(SecurityUser user) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
                 .subject(String.valueOf(user.getUserId()))
                 .claim("type", "refresh")
-                .claim("sys", system.name())
                 .issuedAt(new Date(now))
                 .expiration(new Date(now + refreshExpirationMs))
-                .signWith(keyFor(system))
+                .signWith(key())
                 .compact();
     }
 
-    /** 依次用两个体系的密钥尝试解析，判断令牌归属体系；均失败抛出 JwtException。 */
-    public AuthSystem resolveSystem(String token) {
+    /** 校验令牌合法性；非法或过期均返回 false。 */
+    public boolean validate(String token) {
         try {
-            parseWith(adminKey(), token);
-            return AuthSystem.ADMIN;
-        } catch (JwtException | IllegalArgumentException ignored) {
-            // 尝试用户端密钥
-        }
-        try {
-            parseWith(userKey(), token);
-            return AuthSystem.USER;
-        } catch (JwtException | IllegalArgumentException e) {
-            throw new JwtException("令牌无法被任一体系密钥解析");
-        }
-    }
-
-    /** 按指定体系校验令牌合法性；非法或过期均返回 false。 */
-    public boolean validate(String token, AuthSystem system) {
-        try {
-            parseClaims(token, system);
+            parseClaims(token);
             return true;
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
     }
 
-    /** 按指定体系解析令牌载荷。 */
-    public Claims parseClaims(String token, AuthSystem system) {
-        return parseWith(keyFor(system), token);
+    /** 解析令牌载荷。 */
+    public Claims parseClaims(String token) {
+        return parseWith(key(), token);
     }
 
-    public Long getUserId(String token, AuthSystem system) {
-        String sub = parseClaims(token, system).getSubject();
-        return Long.valueOf(sub);
+    public Long getUserId(String token) {
+        return Long.valueOf(parseClaims(token).getSubject());
     }
 
     /** 从令牌还原出可注入 SecurityContext 的用户主体。 */
-    public SecurityUser resolveUser(String token, AuthSystem system) {
-        Claims claims = parseClaims(token, system);
+    public SecurityUser resolveUser(String token) {
+        Claims claims = parseClaims(token);
         Long userId = Long.valueOf(claims.getSubject());
         String username = claims.get("username", String.class);
         List<String> roles = split(claims.get("roles", String.class));
@@ -126,9 +97,9 @@ public class JwtTokenProvider {
                 .build();
     }
 
-    public boolean isExpired(String token, AuthSystem system) {
+    public boolean isExpired(String token) {
         try {
-            parseClaims(token, system);
+            parseClaims(token);
             return false;
         } catch (ExpiredJwtException e) {
             return true;
