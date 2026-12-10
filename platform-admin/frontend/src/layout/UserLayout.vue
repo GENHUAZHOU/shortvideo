@@ -5,12 +5,10 @@ import { Collection, Plus, Search, Setting, User, VideoCamera } from '@element-p
 import { useUserStore } from '@/stores/user'
 import { categoryApi } from '@/api/category'
 import type { Category } from '@/types'
-import UserAuthDialog from '@/components/UserAuthDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
-const authVisible = ref(false)
 const panelVisible = ref(false)
 const keyword = ref(typeof route.query.keyword === 'string' ? route.query.keyword : '')
 const categories = ref<Category[]>([])
@@ -70,7 +68,7 @@ function search() {
 }
 
 function openAuth() {
-  authVisible.value = true
+  router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
 
 onMounted(() => {
@@ -130,7 +128,7 @@ function handleCommand(command: string) {
         </el-input>
       </div>
       <div class="user-actions">
-        <el-button v-if="!userStore.token" class="auth-trigger" @click="authVisible = true">
+        <el-button v-if="!userStore.token" class="auth-trigger" @click="openAuth">
           登录 / 注册
         </el-button>
         <el-popover
@@ -181,7 +179,6 @@ function handleCommand(command: string) {
     <el-main class="user-main">
       <router-view />
     </el-main>
-    <UserAuthDialog v-model:visible="authVisible" />
   </el-container>
 </template>
 

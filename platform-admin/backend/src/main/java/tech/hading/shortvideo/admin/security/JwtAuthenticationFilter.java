@@ -40,7 +40,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = resolveToken(request);
         if (StringUtils.hasText(token) && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
-                if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(BLACKLIST_PREFIX + token))) {
+               if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(BLACKLIST_PREFIX + token))) {
                     log.debug("令牌已失效（黑名单）: {}", token.substring(0, Math.min(12, token.length())));
                 } else if (tokenProvider.validate(token)) {
                     SecurityUser user = tokenProvider.resolveUser(token);

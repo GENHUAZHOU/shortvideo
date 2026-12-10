@@ -117,8 +117,7 @@ pnpm dev
 | `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` | minioadmin / minioadmin | MinIO 凭证 |
 | `MINIO_BUCKET` | shortvideo | 视频桶名 |
 | `MINIO_PUBLIC_DOMAIN` | http://localhost:8081 | 对外播放地址前缀（经 Nginx） |
-| `JWT_ADMIN_SECRET` | 内置默认值 | 管理端 JWT 签名密钥，生产必须覆盖（至少 32 字节） |
-| `JWT_USER_SECRET` | 内置默认值 | 用户端 JWT 签名密钥，生产必须覆盖（至少 32 字节） |
+| `JWT_SECRET` | 内置默认值 | 统一 JWT 签名密钥，生产必须覆盖（至少 32 字节） |
 | `FFMPEG_PATH` | ffmpeg | ffmpeg 可执行文件路径 |
 | `TRANSCODE_WORK_DIR` | /tmp/shortvideo-transcode | 转码临时目录 |
 | `VITE_API_BASE_URL` | /api | 前端 API 前缀 |

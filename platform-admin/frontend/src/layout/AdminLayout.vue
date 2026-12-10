@@ -5,13 +5,14 @@ import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
 import { auditApi } from '@/api/audit'
 import { authApi } from '@/api/auth'
+import type { UserInfo } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const appStore = useAppStore()
 const userInfo = ref<UserInfo | null>(authApi.currentUser())
-const roles = userInfo.value.roles || []
+const roles = userInfo.value?.roles || []
 const isCreator = roles.includes('CREATOR')
 const isUser = roles.includes('USER')
 
