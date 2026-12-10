@@ -27,8 +27,7 @@ async function submit() {
       const result = await userStore.adminLogin(form)
       const roles = result.userInfo.roles || []
       const isAdmin = roles.includes('ADMIN')
-      const isCreator = roles.includes('CREATOR')
-      if (!isAdmin && !isCreator) {
+      if (!isAdmin) {
         await userStore.logout()
         ElMessage.error('账号或密码错误')
         return
@@ -82,7 +81,7 @@ async function submit() {
             登录
           </el-button>
         </el-form>
-        <div class="login-tip">演示账号：admin / creator，密码均为 123456</div>
+        <div class="login-tip">演示账号：admin，密码 123456</div>
       </div>
     </div>
   </div>

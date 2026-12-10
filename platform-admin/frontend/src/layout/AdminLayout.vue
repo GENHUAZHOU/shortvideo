@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
 import { auditApi } from '@/api/audit'
+import { authApi } from '@/api/auth'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const appStore = useAppStore()
+const userInfo = ref<UserInfo | null>(authApi.currentUser())
+const roles = userInfo.value.roles || []
+const isCreator = roles.includes('CREATOR')
+const isUser = roles.includes('USER')
 
 const menus = [
   { path: '/admin/dashboard', title: '数据看板' },
@@ -35,6 +40,8 @@ function handleCommand(command: string) {
     userStore.logout().finally(() => router.push('/login'))
   } else if (command === 'creator') {
     router.push('/creator/overview')
+  } else if (command === 'user') {
+    route.push('/user/home')
   }
 }
 </script>
@@ -76,15 +83,14 @@ function handleCommand(command: string) {
           </el-breadcrumb>
         </div>
         <div class="header-right">
-          <el-button text @click="router.push('/user/home')">用户主页</el-button>
-          <el-button text @click="router.push('/creator/overview')">创作者中心</el-button>
           <el-dropdown @command="handleCommand">
             <span class="user-trigger">
               {{ userStore.userInfo?.nickname || userStore.userInfo?.username || '管理员' }}
             </span>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="creator">切换创作者中心</el-dropdown-item>
+                <el-dropdown-item v-if="isCreator" command="creator">切换创作者中心</el-dropdown-item>
+                <el-dropdown-item v-if="isUser" command="user">切换用户主页</el-dropdown-item>
                 <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
