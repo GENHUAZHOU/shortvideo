@@ -38,8 +38,9 @@ async function loadCategories() {
   ensureDefaultTab()
 }
 
-/** 无明确 tab 参数时，把默认分类写入 URL，保证首页与导航高亮一致。 */
+/** 无明确 tab 参数时，把默认分类写入 URL，保证首页与导航高亮一致。仅在首页生效，避免影响个人中心等其他页面跳转。 */
 function ensureDefaultTab() {
+  if (route.path !== '/user/home') return
   if ((typeof route.query.tab !== 'string' || !route.query.tab) && defaultTabKey.value) {
     router.replace({ path: '/user/home', query: { ...route.query, tab: defaultTabKey.value } })
   }

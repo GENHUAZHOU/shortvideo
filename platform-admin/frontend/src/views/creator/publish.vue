@@ -66,7 +66,7 @@ async function publishNow() {
 }
 
 onMounted(() => {
-  categoryApi.list().then((list) => { categories.value = list }).catch(() => {})
+  categoryApi.firstLevel().then((list) => { categories.value = list }).catch(() => {})
 })
 </script>
 
